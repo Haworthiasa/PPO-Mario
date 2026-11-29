@@ -25,3 +25,6 @@ legacy/
 # Tệp ghi số tiến trình của lượt huấn luyện và tệp lỗi của công cụ dòng lệnh
 *.pid
 *.stackdump
+
+# Bản HTML trung gian khi dựng báo cáo (docs/report/build.sh dựng lại từ report.md)
+docs/report/report.html
