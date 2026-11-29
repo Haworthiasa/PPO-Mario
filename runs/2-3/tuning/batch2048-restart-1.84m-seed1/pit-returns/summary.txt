@@ -1,0 +1,17 @@
+prefix 0 (x 2409): pass 40, fall 0, enemy 0, open 0
+prefix 1 (x 2462): pass 40, fall 0, enemy 0, open 0
+prefix 2 (x 2465): pass 38, fall 2, enemy 0, open 0
+prefix 3 (x 2421): pass 40, fall 0, enemy 0, open 0
+prefix 4 (x 2462): pass 40, fall 0, enemy 0, open 0
+prefix 5 (x 2469): pass 40, fall 0, enemy 0, open 0
+prefix 6 (x 2421): pass 40, fall 0, enemy 0, open 0
+prefix 7 (x 2447): pass 0, fall 40, enemy 0, open 0
+8 điểm rẽ, 40 lượt tiếp mỗi điểm, tầm 60 bước; kết cục: pass 278, fall 42, enemy 0, open 0
+quãng trôi khi rơi (x chết − x rời nền cuối): trung bình 53 px, thưởng x của quãng đó 1.75
+γ | claw | G qua (tb) | G rơi (tb) | hiệu trong cùng điểm rẽ | độ lệch chuẩn gộp | d
+0.90 | không |   3.90 |   1.38 |   2.71 |  0.07 | 37.56
+0.90 | có |   3.90 |   0.70 |   3.35 |  0.09 | 39.04
+0.95 | không |   7.47 |   1.33 |   6.39 |  0.38 | 16.88
+0.95 | có |   7.47 |   0.22 |   7.38 |  0.44 | 16.77
+0.97 | không |  10.95 |   1.27 |   9.92 |  0.78 | 12.66
+0.97 | có |  10.95 |  -0.06 |  11.08 |  0.89 | 12.43

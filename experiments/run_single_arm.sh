@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Huấn luyện MỘT lượt trên GPU rồi chấm nó trên CPU, giống một lượt của experiments/run_transfer_batch.sh nhưng có thư
 # mục pid riêng, nên chạy được trong lúc đợt khác còn đang chấm (mỗi lúc vẫn chỉ một lượt huấn luyện).
-# Chấm: 100 lượt seed 7 mỗi checkpoint, thêm 100 lượt seed 11 ở checkpoint cuối.
+# Chấm: 100 lượt seed 7 và 100 lượt seed 11, chỉ ở checkpoint cuối.
 #   OVER="<khóa ghi đè>" setsid -f nohup bash experiments/run_single_arm.sh <màn> <thư mục lượt> <cấu hình> <số bước> \
 #     "<khóa thêm>" >> <thư mục lượt>.log 2>&1 < /dev/null
 # Pid của script ở <thư mục lượt>.pid (dừng hẳn: kill -TERM -- -$(cat <thư mục lượt>.pid)).
@@ -33,14 +33,13 @@ else
   if [ $code -ne 0 ] || [ ! -f "$final" ]; then echo "DỪNG: $dir không tới $final"; rm -f "$dir.pid"; exit 1; fi
 fi
 mkdir -p "$dir/eval"
-for ck in "$dir"/checkpoints/step_*.pt; do
-  step=$(basename "$ck" .pt); step=${step#step_}
-  [ -f "$dir/eval/100-seed7_$step.json" ] || \
-    "$PY_CPU" -m mario_ppo.evaluate --ckpt "$ck" --level "$level" --episodes 100 --seed 7 \
-      --out "$dir/eval/100-seed7_$step.json" > /dev/null 2>&1
+# Chỉ chấm checkpoint cuối (mạng sẽ nộp); seed 7 và seed 11 chạy song song. Các checkpoint giữa không đổi quyết định
+# nào nên không chấm (29/11/2026); cần đường học thì chấm riêng sau.
+for s in 7 11; do
+  [ -f "$dir/eval/100-seed${s}_$final_step.json" ] || \
+    "$PY_CPU" -m mario_ppo.evaluate --ckpt "$final" --level "$level" --episodes 100 --seed "$s" \
+      --out "$dir/eval/100-seed${s}_$final_step.json" > /dev/null 2>&1 &
 done
-[ -f "$dir/eval/100-seed11_$final_step.json" ] || \
-  "$PY_CPU" -m mario_ppo.evaluate --ckpt "$final" --level "$level" --episodes 100 --seed 11 \
-    --out "$dir/eval/100-seed11_$final_step.json" > /dev/null 2>&1
-echo "$(date '+%F %T') chấm xong $dir"
+wait
+echo "$(date '+%F %T') chấm xong $dir (checkpoint cuối)"
 rm -f "$dir.pid"

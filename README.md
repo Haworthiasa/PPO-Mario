@@ -4,25 +4,27 @@
 
 ## Kết quả của nhóm
 
-Tác tử PPO sau 614.400 bước ở 1-1, 819.200 bước ở 4-1 và 2,8 triệu bước ở 2-3, chấm bằng lệnh ở Mục 4 của đề (20 lượt, seed 2026, lấy mẫu hành động).
+Tác tử PPO sau 614.400 bước ở 1-1, 819.200 bước ở 4-1 và 2.457.600 bước ở 2-3, chấm bằng lệnh ở Mục 4 của đề (20 lượt, seed 2026, lấy mẫu hành động).
 
-| Màn 1-1: chạm cờ 20/20 | Màn 4-1 (màn thưởng): chạm cờ 19/20 | Màn 2-3 (ngoài danh sách): chạm cờ 18/20 |
+| Màn 1-1: chạm cờ 20/20 | Màn 4-1 (màn thưởng): chạm cờ 19/20 | Màn 2-3 (ngoài danh sách): chạm cờ 19/20 |
 |:---:|:---:|:---:|
 | ![Mario vượt màn 1-1](docs/1-1.gif) | ![Mario vượt màn 4-1](docs/4-1.gif) | ![Mario vượt màn 2-3](docs/2-3.gif) |
-| [video gốc](submission/1-1.mp4) · [kết quả](submission/ket-qua-1-1.json) · [cấu hình](configs/group-1-1-fast.yaml) | [video gốc](submission/4-1.mp4) · [kết quả](submission/ket-qua-4-1.json) · [cấu hình](configs/group-4-1-fast.yaml) | [video gốc](submission/2-3.mp4) · [kết quả](submission/ket-qua-2-3.json) · [cấu hình](configs/group-2-3-3m.yaml) |
+| [video gốc](submission/1-1.mp4) · [kết quả](submission/ket-qua-1-1.json) · [cấu hình](configs/group-1-1-fast.yaml) | [video gốc](submission/4-1.mp4) · [kết quả](submission/ket-qua-4-1.json) · [cấu hình](configs/group-4-1-fast.yaml) | [video gốc](submission/2-3.mp4) · [kết quả](submission/ket-qua-2-3.json) · [cấu hình](configs/group-2-3-fast.yaml) + [nối tiếp](configs/group-2-3-fast-cont.yaml) |
 
 Ba ảnh động được tạo từ video do `evaluate.py` ghi lại (`submission/1-1.mp4`, `submission/4-1.mp4`, `submission/2-3.mp4`) bằng `experiments/video_to_gif.py`.
 
-**Bản nộp 1-1 và 4-1 đổi ngày 29/11/2026** sang hai mạng học ít bước hơn, với cấu hình chọn ở đợt tối ưu (`docs/optimize-1-1.md`):
+**Cả ba bản nộp đổi ngày 29/11/2026** sang các mạng học ít bước hơn, với cấu hình chọn ở đợt tối ưu (`docs/optimize-1-1.md`):
 
-| Màn | Mạng nộp mới | Số bước | 20 lượt, seed 2026 | 20 lượt × 10 seed chấm (2026, 1–9) | 100 lượt seed 7 / seed 11 | Mạng nộp cũ (1.200.128 bước) |
+| Màn | Mạng nộp mới | Số bước | 20 lượt, seed 2026 | 20 lượt × 10 seed chấm (2026, 1–9) | 100 lượt seed 7 / seed 11 | Mạng nộp cũ |
 |---|---|---|---|---|---|---|
-| 1-1 | `runs/1-1/confirm/c1-e0-f1-g0-seed4` | 614.400 | 20/20 | 198/200, cả 10 lần ≥ 19/20 | 98 / 99 | 19/20; `runs/1-1/run-1` |
-| 4-1 | `runs/4-1/tuning/fast-819k` | 819.200 | 19/20 | 197/200, cả 10 lần ≥ 19/20 | 96 / 100 | 20/20; `runs/4-1/from-scratch` |
+| 1-1 | `runs/1-1/confirm/c1-e0-f1-g0-seed4` | 614.400 | 20/20 | 198/200, cả 10 lần ≥ 19/20 | 98 / 99 | 19/20; `runs/1-1/run-1`, 1.200.128 bước |
+| 4-1 | `runs/4-1/tuning/fast-819k` | 819.200 | 19/20 | 197/200, cả 10 lần ≥ 19/20 | 96 / 100 | 20/20; `runs/4-1/from-scratch`, 1.200.128 bước |
+| 2-3 | `runs/2-3/tuning/cont-gamma95-2.46m-seed1` | 2.457.600 | 19/20 | 179/200, cả 10 lần ≥ 16/20 | 88 / 87 | 18/20 (172/200 với 10 seed); `runs/2-3/from-scratch-3m`, 2.801.664 bước |
 
 - Mạng 1-1 là seed huấn luyện tốt nhất trong 4 seed của cùng cấu hình: gộp seed chấm 7 và 11 được 197/200. Ba seed còn lại (2, 3, 5) được 192, 188 và 176/200, cũng đều vượt ngưỡng.
-- Hai mạng cũ vẫn còn trong thư mục lượt chạy của chúng.
-- Hai mạng mới được huấn luyện bằng `mario_ppo/train_joint.py` (một màn, tốc độ học tự chỉnh theo KL). Các thay đổi sau đó của `train_joint.py`, `env.py`, `wrappers.py` chỉ chạy khi cấu hình có khóa tương ứng, nên hai cấu hình trên chạy lại ra đúng hai lượt này.
+- Mạng 2-3 học hai chặng, một seed huấn luyện: 1.843.200 bước từ đầu với γ 0,9, một nửa số lượt bắt đầu lại ngay trước chỗ vừa chết; rồi nối tiếp 614.400 bước từ checkpoint của chính chặng 1 với γ 0,95 và thưởng × 0,5 (học chuyển giao từ checkpoint của nhóm, đề bài Mục 3.4). Lý do và số đo ở `docs/optimize-1-1.md`, Mục 27–28 và `docs/reports/report-2-3.md`.
+- Ba mạng cũ vẫn còn trong thư mục lượt chạy của chúng.
+- Ba mạng mới được huấn luyện bằng `mario_ppo/train_joint.py` (một màn, tốc độ học tự chỉnh theo KL). Các thay đổi sau đó của `train_joint.py`, `env.py`, `wrappers.py` chỉ chạy khi cấu hình có khóa tương ứng, nên các cấu hình trên chạy lại ra đúng các lượt này.
 
 ### Thí nghiệm bổ sung: một mạng chơi tám màn (không nộp)
 
@@ -124,8 +126,9 @@ hệ số entropy của nhóm nằm trong `ppo.py` (dòng dưới); cấu hình 
 | `configs/group-4-1-transfer.yaml` | thí nghiệm so sánh: 4-1 khởi tạo từ checkpoint 1-1 (lượt chạy `runs/4-1/transfer`) |
 | `mario_ppo/ppo.py` (`scheduled_ent_coef`) | khóa tùy chọn `algo.ent_coef_final`: hệ số entropy giảm tuyến tính từ `ent_coef` về giá trị này khi hết `total_steps`; cần `anneal_lr: true` vì số bước được suy từ tốc độ học hiện tại |
 | `configs/group-2-3.yaml` | màn 2-3 (ngoài danh sách), học từ đầu 1,2 triệu bước: giống `group-4-1.yaml`, chỉ khác `level` (lượt chạy `runs/2-3/from-scratch`, 55/100) |
-| `configs/group-2-3-3m.yaml` | cấu hình nộp cho 2-3: giống `group-2-3.yaml`, chỉ khác `total_steps: 3_000_000` (lượt chạy `runs/2-3/from-scratch-3m`, 86/100) |
-| `submission/` | checkpoint nộp: `1-1.pt` (từ `runs/1-1/confirm/c1-e0-f1-g0-seed4`, bước 614.400, cấu hình `configs/group-1-1-fast.yaml`), `4-1.pt` (từ `runs/4-1/tuning/fast-819k`, bước 819.200, cấu hình `configs/group-4-1-fast.yaml`) và `2-3.pt` (từ `runs/2-3/from-scratch-3m`, bước 2.801.664). Trước 29/11/2026, `1-1.pt` và `4-1.pt` là bước 1.200.128 của `runs/1-1/run-1` và `runs/4-1/from-scratch` |
+| `configs/group-2-3-3m.yaml` | cấu hình nộp cũ của 2-3 (tới 29/11/2026): giống `group-2-3.yaml`, chỉ khác `total_steps: 3_000_000` (lượt chạy `runs/2-3/from-scratch-3m`, 86/100) |
+| `configs/group-2-3-fast.yaml`, `configs/group-2-3-fast-cont.yaml` | cấu hình nộp của 2-3 từ 29/11/2026, hai chặng: học từ đầu 1.843.200 bước (lượt chạy `runs/2-3/tuning/batch2048-restart-1.84m-seed1`), rồi nối tiếp từ checkpoint cuối của chặng đó tới 2.457.600 bước với γ 0,95 (lượt chạy `runs/2-3/tuning/cont-gamma95-2.46m-seed1`, 88/100) |
+| `submission/` | checkpoint nộp: `1-1.pt` (từ `runs/1-1/confirm/c1-e0-f1-g0-seed4`, bước 614.400, cấu hình `configs/group-1-1-fast.yaml`), `4-1.pt` (từ `runs/4-1/tuning/fast-819k`, bước 819.200, cấu hình `configs/group-4-1-fast.yaml`) và `2-3.pt` (từ `runs/2-3/tuning/cont-gamma95-2.46m-seed1`, bước 2.457.600, cấu hình `configs/group-2-3-fast.yaml` rồi `configs/group-2-3-fast-cont.yaml`). Trước 29/11/2026, `1-1.pt` và `4-1.pt` là bước 1.200.128 của `runs/1-1/run-1` và `runs/4-1/from-scratch`, `2-3.pt` là bước 2.801.664 của `runs/2-3/from-scratch-3m` |
 | `mario_ppo/wrappers.py` (cuối tệp) | hai mẹo huấn luyện: `NoProgressTruncation` (`env.max_no_progress_steps`), `FlagBonus` (`env.flag_bonus`) |
 | `mario_ppo/plot.py` | vẽ đồ thị từ `progress.csv` và `evals.csv`; cần thêm `pip install matplotlib` |
 | `mario_ppo/train_joint.py` | thí nghiệm bổ sung: một mạng học nhiều màn cùng lúc. Môi trường thứ i chơi màn `levels[i % số màn]`, nên mỗi lần cập nhật có dữ liệu của mọi màn; nhật ký và đánh giá tách theo màn. `train.py` của thầy không đổi |
@@ -141,9 +144,11 @@ hệ số entropy của nhóm nằm trong `ppo.py` (dòng dưới); cấu hình 
 ```bash
 python -m mario_ppo.train_joint --config configs/group-1-1-fast.yaml run_dir=runs/1-1/confirm/c1-e0-f1-g0-seed4   # bản nộp 1-1
 python -m mario_ppo.train_joint --config configs/group-4-1-fast.yaml run_dir=runs/4-1/tuning/fast-819k   # bản nộp 4-1
+python -m mario_ppo.train_joint --config configs/group-2-3-fast.yaml run_dir=runs/2-3/tuning/batch2048-restart-1.84m-seed1   # bản nộp 2-3, chặng 1
+python -m mario_ppo.train_joint --config configs/group-2-3-fast-cont.yaml run_dir=runs/2-3/tuning/cont-gamma95-2.46m-seed1   # bản nộp 2-3, chặng 2
 python -m mario_ppo.train --config configs/group-1-1.yaml          # bản nộp cũ của 1-1 (1,2 triệu bước)
 python -m mario_ppo.train --config configs/group-4-1.yaml run_dir=runs/4-1/from-scratch   # bản nộp cũ của 4-1
-python -m mario_ppo.train --config configs/group-2-3-3m.yaml run_dir=runs/2-3/from-scratch-3m   # huấn luyện 2-3 từ đầu
+python -m mario_ppo.train --config configs/group-2-3-3m.yaml run_dir=runs/2-3/from-scratch-3m   # bản nộp cũ của 2-3 (3 triệu bước)
 python -m mario_ppo.plot runs/1-1/<run>                            # ghi runs/1-1/<run>/curves.png
 python -m mario_ppo.evaluate --ckpt <ckpt> --level 1-1 --episodes 100 --seed 7   # đánh giá kỹ để chọn checkpoint
 ```

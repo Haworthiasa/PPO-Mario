@@ -39,9 +39,20 @@ echo "Quy định 3.5.3: không dùng checkpoint bên ngoài (mọi lượt họ
 for f in configs/group-*-tuning.yaml configs/group-*-fast.yaml; do
   if grep -qE '^resume: null' "$f"; then ok "$f: resume null"; else bad "$f: resume khác null"; fi
 done
+# Cấu hình nối tiếp (configs/group-*-cont.yaml): resume phải là checkpoint trong runs/ của nhóm.
+for f in configs/group-*-cont.yaml; do
+  [ -f "$f" ] || continue
+  r=$(grep -E '^resume:' "$f" | sed -e 's/^resume: *//')
+  case "$r" in runs/*.pt) ok "$f: nối từ checkpoint của nhóm $r" ;; *) bad "$f: resume trỏ ra ngoài runs/ của nhóm ($r)" ;; esac
+done
+# Lượt nối tiếp (học chuyển giao từ checkpoint của chính nhóm, đề bài Mục 3.4): resume phải trỏ tới một checkpoint có
+# thật trong runs/ của repo này; trỏ ra ngoài là sai.
 for d in "$@"; do
   [ -f "$d/config.yaml" ] || continue
-  if grep -qE '^resume: null' "$d/config.yaml"; then ok "$d: resume null"; else bad "$d: resume khác null"; fi
+  r=$(grep -E '^resume:' "$d/config.yaml" | sed -e 's/^resume: *//')
+  if [ "$r" = "null" ]; then ok "$d: resume null"
+  elif case "$r" in runs/*.pt) [ -f "$r" ];; *) false;; esac; then ok "$d: nối từ checkpoint của nhóm $r"
+  else bad "$d: resume trỏ ra ngoài runs/ của nhóm ($r)"; fi
 done
 
 echo "Quy định 3.5.4: checkpoint tái tạo được từ cấu hình"
@@ -54,7 +65,7 @@ if ! git diff --quiet HEAD -- mario_ppo/train_joint.py; then
   echo "  lưu ý: train_joint.py có thay đổi chưa commit (lr_control, cap_final, failure_restart); phải commit trước khi nộp mạng nào từ các lượt này"
 fi
 
-echo "Quy ước của nhóm: train.py giữ nguyên; submission/ chỉ đổi bằng commit có chủ ý (lần gần nhất: 29/11/2026, 1-1 và 4-1)"
+echo "Quy ước của nhóm: train.py giữ nguyên; submission/ chỉ đổi bằng commit có chủ ý (lần gần nhất: 29/11/2026, 2-3)"
 if [ -z "$(git status --porcelain submission)" ] && git diff --quiet HEAD -- submission; then ok "submission/ không có thay đổi chưa commit"
 else bad "submission/ có thay đổi chưa commit"; fi
 if git diff --quiet HEAD -- mario_ppo/train.py; then ok "train.py không đổi"; else bad "train.py đã đổi"; fi

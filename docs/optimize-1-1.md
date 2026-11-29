@@ -1440,3 +1440,370 @@ Luật ở Mục 22.1, với k của C khi V ước lượng như đường tham
 - **0,75 ≤ Y < 0,80:** đúng như luật. Cần thêm bước; số bước do Dũng quyết.
 - **Y < 0,75:** tệ hơn luật. Đọc lại toàn bộ: lượt bắt đầu lại, tốc độ học, các vùng.
 - Kèm theo, so Y với trung bình ba checkpoint cuối, để biết checkpoint cuối có may hay không như ở Mục 23.5.
+
+### 24.6. Kết quả (ghi 29/11/2026, 05:10)
+
+Lượt `runs/2-3/tuning/batch2048-restart-1.84m-seed1`: huấn luyện từ 02:00 tới 03:31 (91 phút, trung bình 313 bước/giây), chấm xong lúc 04:59. GPU cao nhất 71 °C, máy cắm điện suốt lượt. Script: `experiments/compare_2_3.py`.
+
+| | C 1,23M (thật) | Dự đoán ở 1,84M | **C 1,84M thật** |
+|---|---|---|---|
+| Y (seed 7 + 11, checkpoint cuối) | 0,780 | 0,79 (0,75–0,83; khoảng 0,84 nếu phần C hơn luật là thật) | **0,835** (84 + 83 trên 200) |
+| Trung bình ba checkpoint cuối, seed 7 | 66,7 | – | **82,3** (80, 83, 84) |
+| M ở cuối | 80,5 | – | 121,7 |
+| Đoạn cá, chết / tới được | 16/192 (8,3%) | khoảng 7% | **9/194 (4,6%)** |
+| Ba vùng cuối gộp, chết / tới được | 19/175 (10,9%) | khoảng 11% | **18/185 (9,7%)** |
+| Phần bước của lượt bắt đầu lại, sau 205k | 20,4% | 15–22% | 17,3% (giảm dần, 22% ở đầu lượt còn 13,5% ở 400k bước cuối) |
+| k, V đếm đúng từ `episodes.csv` | 1,01 | – | 0,98 |
+| Explained variance, đoạn 205k–819k | 0,80 | – | 0,81 |
+| Chạm cờ lúc huấn luyện, lượt từ đầu màn, 400k bước cuối | – | – | 74% |
+
+Theo checkpoint (100 lượt seed 7; "chết" là số lượt chết trong vùng, trên 100):
+
+| Bước | Chạm cờ | x trung bình | Chết trước x 1664 | Chết ở đoạn cá | Chết ở x ≥ 2304 |
+|---|---|---|---|---|---|
+| 102k | 0 | 1910 | 29 | 43 | 28 |
+| 205k | 10 | 2117 | 28 | 33 | 29 |
+| 307k | 27 | 2475 | 20 | 24 | 26 |
+| 410k | 33 | 2613 | 22 | 17 | 28 |
+| 512k | 35 | 2732 | 11 | 18 | 36 |
+| 614k | 36 | 2774 | 13 | 14 | 36 |
+| 717k | 53 | 3014 | 9 | 10 | 28 |
+| 819k | 55 | 2959 | 10 | 12 | 23 |
+| 922k | 49 | 2838 | 7 | 24 | 20 |
+| 1,02M | 59 | 3143 | 2 | 14 | 25 |
+| 1,13M | 48 | 2979 | 6 | 15 | 31 |
+| 1,23M | 57 | 3068 | 6 | 14 | 23 |
+| 1,33M | 72 | 3272 | 5 | 5 | 18 |
+| 1,43M | 75 | 3268 | 3 | 9 | 12 |
+| 1,54M | 71 | 3256 | 0 | 10 | 19 |
+| 1,64M | 80 | 3336 | 4 | 6 | 10 |
+| 1,74M | 83 | 3354 | 5 | 4 | 8 |
+| **1,84M** | **84** | 3372 | 3 | 5 | 8 |
+
+**Theo luật đọc chốt trước, đây là kết quả tốt** (Y = 0,835 ≥ 0,80), nên mới chấm 20 lượt với 10 seed (Mục 24.7).
+
+- **Checkpoint cuối không phải may.** Trung bình ba checkpoint cuối (82,3) sát với checkpoint cuối (84). Sáu checkpoint cuối đi 72, 75, 71, 80, 83, 84; số lượt chết ở x ≥ 2304 đi 18, 12, 19, 10, 8, 8. Ở lượt C 1,23M, ba checkpoint cuối đi 67, 54, 79.
+- **Phần C hơn luật ở 1,23M là thật.** Dự đoán giữa (0,79) tính với k = 0,77, tức coi C như B. Kết quả rơi vào mức "nếu phần hơn là thật" (khoảng 0,84). Hai lượt cùng seed huấn luyện nên chưa phải hai lần lặp độc lập, nhưng lịch tốc độ học khác nhau nên đường đi của chính sách khác nhau.
+- **Đoạn tốc độ học thấp ở cuối lượt vẫn là đoạn tăng mạnh nhất.** Từ 1,23M tới 1,84M (trần tốc độ học từ 2,7e-4 về 0; ở 400k bước cuối KL trung bình 0,013, tốc độ học trung bình 8,9e-5) chạm cờ tăng từ 57 lên 84, giống B và C ở 1,23M.
+- **Chỗ chết nhiều nhất bây giờ là vùng 2304–2592** (13/185, 7,0%), rồi tới đoạn cá (4,6%). Các vùng khác đều dưới 2,5%. Hai vùng 2624–3040 và 3136–3360 đã thấp hơn bản nộp 3M (0,6% và 2,3% so với 3,9% và 2,9%).
+- **Seed 2026 (đúng lệnh chấm của đề): 16/20, vừa đúng ngưỡng.** Bản nộp 3M được 18/20 ở cùng seed. Bốn lượt hỏng dừng ở x 1988 (đoạn cá), 2553, 2562 (vùng 2304–2592) và 2917.
+
+Luật, hiệu chỉnh để khớp 0,835 ở 1,84M (k = 0,98, V tăng tỉ lệ với số bước); cột cuối là xác suất được ít nhất 16/20 với một seed chấm bất kỳ, nếu tỉ lệ thật bằng Y:
+
+| Tổng bước | Y theo luật | P(≥ 16/20) |
+|---|---|---|
+| 1,23M | 0,758 (lượt C thật: 0,780) | – |
+| 1,54M | 0,803 | 0,64 |
+| **1,84M** | **0,835 (thật)** | **0,78** |
+| 2,05M | 0,852 | 0,84 |
+| 2,25M | 0,867 | 0,88 |
+| 2,46M | 0,879 | 0,92 |
+| 2,87M | 0,900 | 0,96 |
+
+Với Y = 0,835, cứ khoảng 4–5 seed chấm thì có 1 seed cho dưới 16/20. Rút ngắn xuống 1,54M thì gần như hòa ngưỡng (0,80), nên không chạy.
+
+### 24.7. Chấm 20 lượt với 10 seed (ghi 29/11/2026, 05:30)
+
+`experiments/eval_seeds.sh`: mỗi mạng chấm đúng như lệnh của đề (`evaluate.py` nguyên bản, 20 lượt) với 10 seed chấm, seed 2026 là seed của đề. Bảng in bằng `python experiments/eval_seeds_summary.py`. Bản nộp 3M được chấm cùng lúc để so trên cùng các seed.
+
+| Mạng | 2026 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Gộp | Số seed ≥ 16/20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **C 1,84M** (bước 1.843.200) | 16 | 17 | 18 | 19 | 16 | 17 | 17 | 14 | 17 | 19 | **170/200 (85,0%)** | **9/10** |
+| Bản nộp 3M (bước 2.801.664) | 18 | 17 | 15 | 19 | 19 | 16 | 18 | 14 | 18 | 18 | 172/200 (86,0%) | 8/10 |
+
+- **Mạng 1,84M ngang bản nộp, với 61% số bước của lượt 3M** (1.843.200 so với 3.002.368). Hiệu 2/200 nhỏ hơn nhiều sai số chuẩn của hiệu (khoảng 0,035). Số seed qua ngưỡng 9/10 so với 8/10.
+- **Đã hội tụ ở mức khoảng 0,85**, khớp Y = 0,835 của seed 7 + 11. Gộp cả 400 lượt (10 seed × 20 và seed 7, 11 × 100): 337/400 = 84,3%.
+- **Hai mạng hỏng ở chỗ khác nhau.** Theo vùng, số lượt hỏng trong 200 lượt (mạng 1,84M / bản nộp): trước x 1664: 3 / 6; đoạn cá 1664–2080: 4 / 11; 2080–2592: 10 / 2; 2592–3136: 5 / 5; từ 3136: 8 / 4. Mạng 1,84M đã qua đoạn cá tốt hơn bản nộp, nhưng hỏng ở hố x ≈ 2555 và x ≈ 3241.
+- Với tỉ lệ 0,85, xác suất một seed chấm bất kỳ cho ít nhất 16/20 là 0,83 (bản nộp ở 0,86: 0,86).
+- **Khoảng 7 điểm mất vì lấy mẫu hành động.** `experiments/noop_sweep.py` (31 giá trị NOOP, mỗi giá trị 3 lượt lấy mẫu và 1 lượt luôn chọn hành động xác suất cao nhất, seed 7; tệp ở `noop-sweep/` của lượt): lấy mẫu 80/93 (86,0%), chọn xác suất cao nhất 29/31 (93,5%). Hai lượt hỏng khi chọn xác suất cao nhất là rơi hố ở x 2556 (NOOP 4) và x 2835 (NOOP 12). Ở bản nộp 3M, hai số tương ứng là 86 và 96 (Mục 5 của `docs/reports/report-2-3.md`).
+
+## 25. Lượt C 1,84M với chính sách sắc hơn (ghi 29/11/2026, 05:45, trước khi chạy)
+
+Dũng hỏi có làm tốt hơn được không. Mạng 1,84M đã ngang bản nộp (Mục 24.7). Muốn hơn thì phải giảm một trong hai phần hỏng:
+- phần do kỹ năng: chọn xác suất cao nhất vẫn hỏng khoảng 6,5% (2/31), chủ yếu ở hố x ≈ 2555;
+- phần do lấy mẫu: khoảng 7 điểm (93,5% so với 86,0%).
+
+### 25.1. Ba phương án
+
+| | Phương án | Tổng bước | Y dự đoán | Lý do |
+|---|---|---|---|---|
+| 1 | Như lượt 1,84M, hệ số entropy 0,01 → −0,004 thay vì 0,01 → 0,001 | 1.843.200 | 0,865 (0,80–0,90) | nhắm phần do lấy mẫu, không thêm bước |
+| 2 | Như lượt 1,84M, chỉ thêm bước | 2.252.800 | 0,867 (0,83–0,90) | luật Mục 24.6 |
+| 3 | Cả hai | 2.252.800 | khoảng 0,89 (0,83–0,93) | cộng hai phần lợi nếu chúng độc lập |
+
+**Chọn phương án 1:** Dũng ưu tiên ít bước, và phương án này cho biết đòn bẩy entropy có tác dụng ở 2-3 không trước khi tính tới phương án 3.
+
+### 25.2. Thông số và tính toán
+
+- **Entropy phản ứng với hệ số thế nào (số đo ở 1-1, Mục 8).**
+  - Bốn lượt F0 (hệ số 0,01 cố định) kết thúc ở entropy 0,61–0,68 nat; bốn lượt F1 (0,01 → 0,001) ở 0,45–0,51.
+  - Ở 10% bước cuối, hệ số trung bình chênh khoảng 0,0085 và entropy chênh khoảng 0,19, tức β ≈ 22 nat cho mỗi đơn vị hệ số.
+- **Ở 2-3 hiện nay,** entropy ở 10% bước cuối là 0,30 với hệ số trung bình khoảng 0,0015 (lượt 1,84M; ba lượt 1,23M: 0,29–0,38).
+- **Vì sao phải cho hệ số xuống dưới 0.** Chỉ hạ `ent_coef_final` từ 0,001 xuống 0 thì hệ số cuối lượt giảm khoảng 0,001, entropy chỉ giảm khoảng 0,02. Với lịch tuyến tính sẵn có:
+  - cho hệ số đi từ 0,01 tới −0,004, nó qua 0 ở 71% số bước (khoảng 1,31M);
+  - ở 10% bước cuối hệ số trung bình khoảng −0,0033, chênh −0,0048 so với lượt 1,84M;
+  - entropy cuối dự đoán khoảng 0,30 − 22 × 0,0048 ≈ 0,20. Nếu phản ứng yếu đi khi entropy đã thấp: 0,20–0,25.
+  - Hệ số âm nghĩa là phạt entropy: ở đoạn cuối, khi tốc độ học đã nhỏ, mạng bị đẩy về hành động nó đang ưa nhất.
+- **Từ entropy ra số chấm.**
+  - Với phân phối gần chắc chắn, xác suất chọn khác hành động tốt nhất q gần tỉ lệ với entropy: H ≈ q·(1 + ln(2/q)).
+  - Entropy giảm từ 0,30 xuống khoảng 0,20 làm q giảm khoảng 40%.
+  - Nếu phần hỏng do lấy mẫu (7 điểm) giảm theo q, Y tăng khoảng 3 điểm: 0,835 → khoảng 0,865.
+- **Rủi ro.**
+  - Từ 50% số bước, hệ số chỉ còn 0,003 (lượt 1,84M: 0,0055), nên đoạn giữa khám phá ít hơn; các lượt bắt đầu lại từ chỗ hỏng bù một phần.
+  - Nếu chính sách sắc quá sớm, mạng có thể khóa vào cú nhảy sai ở hố x ≈ 2555. Khi đó số lượt hỏng khi chọn xác suất cao nhất sẽ tăng.
+- Mọi khóa khác giống hệt lượt 1,84M: seed 1, 16 × 128 mẫu, 8 minibatch, trần tốc độ học 8e-4, `env.failure_restart` như Mục 23.2.
+- Thư mục: `runs/2-3/tuning/batch2048-restart-1.84m-sharp-seed1`. Bắt đầu bằng `bash experiments/start_2-3_c.sh batch2048 1843200 sharp`.
+- Thời gian: khoảng 1,5 giờ huấn luyện và 1,5 giờ chấm. Chấm như mọi lượt; nếu Y ≥ 0,80 thì chấm 20 lượt × 10 seed và chạy lại `noop_sweep.py`.
+
+### 25.3. Luật đề
+
+- Hệ số entropy là siêu tham số được phép đổi (`de-bai.md`, Mục 3.4). Mạng vẫn chỉ nhận khung hình và vẫn được chấm bằng `evaluate.py` nguyên bản, lấy mẫu như lúc huấn luyện. Không có bước nào sửa trọng số sau khi huấn luyện.
+- `env.failure_restart` vẫn chỉ chạy trong `if not eval_mode:`; học từ đầu; chạy lại được từ cấu hình.
+
+### 25.4. Dự đoán và cách đọc (chốt trước)
+
+| | Lượt 1,84M | **Dự đoán** |
+|---|---|---|
+| Entropy ở 10% bước cuối | 0,30 | 0,20–0,25 |
+| Y (seed 7 + 11) | 0,835 | 0,865 (0,80–0,90) |
+| Chọn xác suất cao nhất (31 lượt) | 29/31 | 28–30/31 |
+| Lấy mẫu, `noop_sweep` (93 lượt) | 80/93 | khoảng 83/93 |
+
+- **Y ≥ 0,86 và entropy cuối ≤ 0,25:** đòn bẩy entropy có tác dụng. Chấm 10 seed; nếu hơn bản nộp thì đề xuất thay bản nộp.
+- **0,80 ≤ Y < 0,86:** không phân biệt được với lượt 1,84M (sai số chuẩn của Y khoảng 0,026). Xem entropy và khoảng cách giữa lấy mẫu và chọn xác suất cao nhất để biết đòn bẩy có tác dụng không.
+- **Y < 0,80:** chính sách sắc làm hại việc học. Quay lại phương án 2.
+
+### 25.5. Kết quả (ghi 29/11/2026, 08:10)
+
+Học xong lúc 06:58, khoảng 300 bước/giây, GPU cao nhất 71 °C. Vòng chấm các checkpoint giữa bị dừng sau 11 checkpoint vì không đổi quyết định; checkpoint cuối chấm riêng seed 7 và seed 11 song song.
+
+| | Lượt 1,84M | Dự đoán | **Lượt sắc** |
+|---|---|---|---|
+| Entropy ở 10% bước cuối | 0,30 | 0,20–0,25 | **0,19** |
+| Y (seed 7 + 11) | 0,835 (84 + 83) | 0,865 (0,80–0,90) | **0,83 (85 + 81)** |
+| Chạm cờ lúc huấn luyện, 10% bước cuối | 0,79 | | 0,81 |
+| M | 121,7 | | 122,4 |
+| Chết trước x 1664 / đoạn cá / 2080–2592 / 2592–3136 / ≥ 3136 (200 lượt) | 6 / 9 / 13 / 1 / 4 | | 0 / 2 / 19 / 4 / 9 |
+
+- **Rơi vào nhánh giữa của cách đọc đã chốt:** Y không phân biệt được với lượt 1,84M. Entropy giảm đúng như tính (β ≈ 22 đúng), nên đòn bẩy chạy đúng cơ chế, nhưng không đổi ra Y.
+- **Chính sách sắc chuyển chỗ chết chứ không bớt:** phần đầu màn và đoạn cá gần như hết chết (15 → 2), còn vùng 2304–2592 và hai vùng cuối tăng (18 → 32). Ở vùng 2304–2592 các lượt chết dồn vào vài điểm (x 2461 bốn lần, x 2534 ba lần). Đây là rủi ro đã ghi ở Mục 25.2: chính sách sắc chốt một cú nhảy sai ở hố, và lấy mẫu không còn đủ ngẫu nhiên để thỉnh thoảng nhảy khác.
+- Không chấm 10 seed và không đo `noop_sweep`, vì kết quả không tốt hơn (luật làm việc: chỉ kiểm tra rộng khi có kết quả tốt).
+- **Bỏ phương án 3** (sắc cộng thêm bước): phần sắc không thêm gì. Mạng tốt nhất dưới 3M bước vẫn là lượt C 1,84M (Y 0,835; 170/200 khi chấm 20 lượt × 10 seed, ngang bản nộp 172/200).
+
+## 26. Bắt đầu lại nhiều hơn (C+): ước lượng, chưa chạy (ghi 29/11/2026, 08:40)
+
+Câu hỏi: cho các chỗ khó (đoạn cá, hố 2304–2592, hai vùng cuối) được gặp nhiều hơn thì bớt được bao nhiêu bước.
+
+**Cái gì đang giới hạn số lượt bắt đầu lại.** Số liệu `progress.csv` (R/F = số lượt bắt đầu lại chia số lượt từ đầu màn; kho tối đa 16 × 4 = 64 điểm):
+
+| Đoạn của lượt | C 1,23M: R/F, điểm trong kho | C 1,84M: R/F, điểm trong kho | Phần bước của lượt bắt đầu lại (C 1,84M) |
+|---|---|---|---|
+| 0–20% | 0,98, 61 | 0,97, 61 | 22% |
+| 40–60% | 1,04, 59 | 0,98, 58 | 17% |
+| 80–100% | 0,90, 49 | **0,76, 37** | 14% |
+
+- Kho gần như luôn đầy và R/F ≈ 1, tức giới hạn là xác suất 0,5 chứ không phải kho. Chỉ ở 20% cuối của lượt 1,84M kho mới vơi (R/F 0,76).
+- Phần bước tụt từ 22% xuống 14% chủ yếu vì lượt từ đầu màn dài ra (176 → 276 bước). Nhận định ở lời trả lời trước ("kho hay cạn") sai phần lớn.
+- Vì vậy chỉ nâng kho và số lần dùng (8 và 8) mà giữ xác suất 0,5 thì ở 1,23M gần như không đổi gì.
+
+**Ước lượng khi nâng xác suất.** Hiệu chỉnh bằng B so với C ở 1,23M: tổng hazard của bốn vùng khó 0,303 → 0,202. Với α = 0,7, đó là số lần tới vùng khó gấp 1,79, trong khi phần bước của lượt từ đầu màn còn 0,8. Coi mỗi lượt bắt đầu lại có giá trị như nhau (lạc quan: điểm được dùng lại nhiều lần thì giá trị giảm). Lượt bắt đầu lại dài bằng 0,25 lượt từ đầu màn.
+
+| Xác suất bắt đầu lại (kho 8, dùng 8) | R/F | Phần bước từ đầu màn | Hazard vùng khó | Hazard vùng đầu | Y ở 1,23M (C: 0,78) | Y ở 1,84M (C: 0,835) |
+|---|---|---|---|---|---|---|
+| 0,5 (= C) | 1 | 0,80 | ×1 | ×1 | 0,78 | 0,835 |
+| 0,67 | 2 | 0,67 | ×0,84 | ×1,20 | 0,80 | 0,851 |
+| 0,75 | 3 | 0,57 | ×0,75 | ×1,40 | 0,805 | 0,856 |
+
+- Lợi dự kiến khoảng +0,02 ở 1,23M. Sai số chuẩn của Y một lượt khoảng 0,03, nên một lượt không phân biệt được.
+- Quy ra bước: với xác suất 0,67, Y = 0,835 ở khoảng 1,59M bước (hazard tỉ lệ s^−0,75), tức bớt khoảng 14% so với 1,84M.
+- Nâng xác suất thêm thì lợi giảm dần, vì các vùng đầu màn bắt đầu thiếu luyện.
+- Hệ số hiệu chỉnh lấy từ hiệu B → C, mỗi bên một seed, nên chính nó cũng nhiễu.
+
+Kết luận: không chạy C+ chỉ đổi kho. Nếu chạy thì đổi xác suất (0,67) cùng kho và số lần dùng (8, 8), và chỉ mong bớt khoảng 10–15% số bước.
+
+## 27. Hướng tới 90% ở 2-3: chẩn đoán lượt hỏng và khảo sát paper (ghi 29/11/2026, 09:20)
+
+### 27.1. Lượt hỏng do lấy mẫu hay do kỹ năng
+
+`experiments/sampling_errors.py`: 100 lượt lấy mẫu như `evaluate.py` (seed 7). Với mỗi lượt hỏng, phát lại đúng chuỗi hành động tới K bước trước bước cuối (trình giả lập tất định, phát lại khớp ở mọi lượt), rồi đi tiếp bằng cách luôn chọn xác suất cao nhất. Lượt được "cứu" nếu đi tiếp như vậy vượt x chết thêm 128 hoặc chạm cờ.
+
+| Mạng | Lấy mẫu | Chọn xác suất cao nhất (31 lượt) | Cứu được ở K ≤ 64 | K = 8 | K = 16 | K = 24 |
+|---|---|---|---|---|---|---|
+| C 1,84M | 84/100 | 29/31 | **11/16** | 2 | 7 | 9 |
+| C 1,84M sắc | 85/100 | 27/31 | **10/15** | 2 | 7 | 7 |
+
+- **Khoảng 2/3 lượt hỏng là do lấy mẫu:** kỹ năng có trong mạng, nhưng trong 8–24 bước trước khi chết mạng bốc 1–6 hành động không phải xác suất cao nhất (xác suất 0,01–0,34).
+- **Phần còn lại (khoảng 5 điểm) là kỹ năng:** chủ yếu cú nhảy từ cầu thấp lên bục cao hơn 2 ô ở x 2498–2546. Chọn xác suất cao nhất cũng rơi ở x 2556.
+- **Cú lệch gây chết cách lúc chết khoảng 12 bước (trung vị K nhỏ nhất cứu được: 16).** Trọng số của sự kiện cách 12 bước là 0,28 với γ 0,9, 0,54 với γ 0,95, 0,69 với γ 0,97.
+- Ở cú nhảy hụt xuống hố, Mario vẫn trôi sang phải khi rơi và được cộng thưởng x. Ở 1-3 quãng trôi 150 px được +5,0, gấp 3 lần phạt chết 1,67 (Mục 18.4). Ở 2-3, quãng trôi 40–60 px được khoảng +1,3–2,0, ngang phạt chết. Lượt C không bật `pit_fall_claw`. Vì vậy cú nhảy hụt gần như không bị phạt so với cú nhảy đúng, và tín hiệu chống cú lệch ở chỗ này yếu.
+- Làm chính sách sắc chung (Mục 25) không giảm phần hỏng do lấy mẫu (10/15 so với 11/16), và kỹ năng còn tụt (27/31).
+- **Bản nộp 3M cũng vậy:** lấy mẫu 86/100, chọn xác suất cao nhất 30/31, cứu được 10/14. Thêm bước (3M, cấu hình cũ) không làm giảm phần hỏng do lấy mẫu; đây là lý do lượt 3M chững ở khoảng 0,80–0,86.
+- **Lấy mẫu lệch khỏi xác suất cao nhất ở khoảng 4–18% số bước, trên khắp màn** (mạng 1,84M; bản nộp tương tự). Ở các đoạn x 1728, 1856, 2304, 2624, 2816–2880, 3264–3392, mức lệch 14–18%; ở các đoạn dễ chỉ 3–6%.
+- **Lệch gần như toàn là đổi giữa các kiểu nhảy và chạy:** phải+A+B → phải+A (bỏ chạy, nhảy ngắn hơn) 533 lần, phải+A → phải+A+B 376, A → phải+A+B 230, phải+A+B → A 218, phải+B ↔ phải+A+B 215 và 214. "Trái" gần như không bao giờ (dưới 20 lần trên khoảng 30 nghìn bước). Vì vậy bỏ bớt hành động (tập `right_only`) không chặn được kiểu lệch này.
+- Kiểu lệch "bỏ B" làm Mario chậm lại, nhưng hậu quả (nhảy thiếu, đập vào cột) chỉ tới sau 10–20 bước. Đúng loại hậu quả trễ mà γ 0,9 gần như không thấy.
+
+### 27.2. Khảo sát paper theo từng nút thắt
+
+| Hướng | Paper | Kết quả trong paper | Áp vào 2-3 | Luật đề | Chi phí |
+|---|---|---|---|---|---|
+| **Tăng γ dần trong lúc học** | François-Lavet và cộng sự 2015, "How to Discount Deep RL"; OpenAI Five 2018 (γ 0,998 → 0,9997 trong lượt cuối) | Bắt đầu γ thấp rồi tăng dần: học nhanh hơn ở 4/5 trò Atari | Nhắm đúng phần hỏng do lấy mẫu: γ thấp lúc đầu để học nhanh (1-1: γ 0,97 từ đầu chậm hẳn, Mục 14), γ cao ở cuối để thấy hậu quả 8–24 bước. Ở 2-1, γ 0,97 nối từ checkpoint gỡ được bức tường ở 2 seed | Siêu tham số, Mục 3.4 | Thấp: nối từ checkpoint 1,84M, khoảng 35 phút mỗi nhánh 0,6M bước |
+| **Giữ thang giá trị khi đổi γ** | van Hasselt và cộng sự 2016, PopArt | Chuẩn hóa thích nghi đích của hàm giá trị khi độ lớn giá trị đổi | Đổi γ 0,9 → 0,95 làm V gấp 2; ở 2-1 critic sai lệch làm gradient critic gấp 22 lần actor. Cách rẻ đã dùng ở 1-1: nhân thưởng với (1 − γ_mới)/(1 − γ_cũ) = 0,5 | Trọng số thưởng, Mục 3.4 | Không tốn thêm |
+| **Đưa tín hiệu về gần quyết định** | Arjona-Medina và cộng sự 2019, RUDDER | PPO + RUDDER tăng điểm, rõ nhất ở trò Atari thưởng trễ | Bản rẻ có sẵn trong mã: `pit_fall_claw` trừ lại thưởng x của quãng rơi | Mẹo thưởng chỉ khi học, Mục 3.4; đã có trong `check_rules.sh` | Không tốn thêm; RUDDER đầy đủ thì nặng |
+| **Bắt đầu từ trạng thái khó** | Salimans và Chen 2018 (PPO, Montezuma); Ecoffet và cộng sự 2021, Go-Explore | Bắt đầu lượt từ trạng thái lưu, lùi dần; Go-Explore có pha "robustify" để chịu được ngẫu nhiên | Đã có (`failure_restart`, lượt C). Mục 26: nâng tỉ lệ chỉ được khoảng +0,02 | Học theo chương trình, Mục 3.4 | Đã làm |
+| **Chọn điểm bắt đầu lại theo tiềm năng học** | Jiang và cộng sự 2021, Prioritized Level Replay | Ưu tiên màn có sai số TD lớn: tăng rõ hiệu quả mẫu trên Procgen | Kho bắt đầu lại hiện chọn đều; ưu tiên theo sai số TD sẽ dồn vào hố x 2556 | Học theo chương trình | Trung bình: sửa `FailureRestart` |
+| **Tách policy và value** | Cobbe và cộng sự 2021, Phasic Policy Gradient | Tăng rõ hiệu quả mẫu so với PPO trên Procgen | Liên quan đến việc critic lấn actor khi đổi γ | Đổi thuật toán, không có trong danh sách Mục 3.4; cần hỏi | Cao |
+| **Mạng IMPALA-CNN** | Espeholt và cộng sự 2018; Cobbe và cộng sự 2019 và 2020 | Hiệu quả mẫu cao hơn hẳn Nature-CNN trên CoinRun và Procgen | Có thể bớt bước ở mọi màn; lợi ở một màn cố định chưa rõ | Đề nêu rõ là được, Mục 3.4 | Cao: học lại từ đầu, sửa `model.py` |
+| **Tăng cường dữ liệu ảnh** | Laskin và cộng sự 2020, RAD; DrQ; DrAC | Tăng hiệu quả mẫu với ảnh (DMControl, Atari 100k), dịch ảnh mạnh nhất | Lợi chủ yếu khi cần khái quát; ở một màn cố định chưa rõ | Đổi bước cập nhật; cần hỏi | Trung bình |
+| Cấu hình chung | Andrychowicz và cộng sự 2021, "What Matters in On-Policy RL" | γ là một trong các siêu tham số quan trọng nhất, mặc định 0,99; λ 0,9 | Ủng hộ việc xem lại γ 0,9 (xem `docs/config-review.md`) | Siêu tham số | – |
+
+Không tìm được paper nào giải riêng khoảng cách giữa lấy mẫu và chọn xác suất cao nhất bằng entropy theo trạng thái cho PPO. Lượt sắc (Mục 25) cho thấy hạ entropy chung không đủ.
+
+### 27.3. Hướng chọn
+
+Hướng có cơ chế khớp nhất với số đo, rẻ nhất và đúng luật: **nối từ checkpoint 1,84M, tăng γ lên 0,95, nhân thưởng 0,5 để giữ thang giá trị, bật `pit_fall_claw`.** So với một nhánh đối chứng nối tiếp y hệt nhưng giữ γ 0,9 và không bật claw. Thiết kế chi tiết và dự đoán ghi ở mục sau, trước khi chạy. Sau phép đo phần thưởng ở Mục 28.1, claw bị bỏ khỏi nhánh ứng viên.
+
+## 28. Nối từ C 1,84M với γ 0,95 (ghi 29/11/2026, 09:45, trước khi chạy)
+
+### 28.1. Số đo trước khi chọn
+
+**Phần thưởng ở hố x 2498–2546** (`experiments/pit_returns.py`, mạng C 1,84M): 8 trạng thái Mario đứng trên cầu thấp ở x 2409–2469. Từ mỗi trạng thái, 40 lượt tiếp lấy mẫu từ chính sách, tầm 60 bước. Tệp ở `runs/2-3/tuning/batch2048-restart-1.84m-seed1/pit-returns/`.
+
+| γ | `pit_fall_claw` | G lượt qua | G lượt rơi | Hiệu trong cùng trạng thái | Độ lệch chuẩn trong cùng kết cục |
+|---|---|---|---|---|---|
+| 0,90 | không | 3,90 | 1,38 | 2,71 | 0,07 |
+| 0,90 | có | 3,90 | 0,70 | 3,35 | 0,09 |
+| 0,95 | không | 7,47 | 1,33 | 6,39 | 0,38 |
+| 0,97 | không | 10,95 | 1,27 | 9,92 | 0,78 |
+
+- **Thứ tự thưởng đã đúng ở γ 0,9.** Quãng trôi khi rơi trung bình 53 px, được +1,75, nhỏ hơn hiệu 2,7. Claw chỉ làm hiệu tăng 24%. Ước lượng "quãng trôi ngang phạt chết" ở Mục 27.1 đúng về độ lớn của quãng trôi, nhưng hiệu giữa qua và rơi lớn hơn thế. Vì vậy bỏ claw khỏi nhánh ứng viên.
+- **Kết cục gần như đã định từ trước cầu:** 7 trạng thái qua 38–40/40, một trạng thái (x 2447) rơi 40/40. Cái hỏng nằm ở các quyết định trước đó, khớp với việc các lượt rơi ở hố chỉ cứu được khi quay lại K ≥ 16 bước, hoặc không cứu được.
+- **Tăng λ không phải đòn bẩy:** bản nộp 3M dùng γ 0,9 và λ 1,0, mà vẫn có 10/14 lượt hỏng do lấy mẫu (Mục 27.1). Ở 1-1, gradient của λ 0,95 và λ 1 gần cùng hướng (cos 0,98–0,99, Mục 2.2).
+- **Trọng số của hậu quả trễ.** Hiệu giữa qua và rơi nhìn từ trạng thái trên cầu tăng 2,36 lần khi γ 0,9 → 0,95. Nhưng nhiễu của lợi thế cũng tăng; ở 1-1, γ 0,97 làm gradient nhiễu hơn 2–4 lần. Ước lượng tỉ lệ tín hiệu trên nhiễu cho hậu quả cách khoảng 12 bước tăng khoảng 1,2–1,6 lần với γ 0,95.
+- **Thưởng × 0,5.** Lợi thế được chuẩn hóa theo lô (`norm_adv`), nên nhân thưởng không đổi gradient của actor. Nó chỉ giữ thang của V (V ∝ r/(1 − γ)) và mất mát critic như cũ, để critic không lấn actor qua phép cắt gradient chung 0,5. Ở 2-1, đổi γ mà không co thưởng làm gradient critic gấp 22 lần actor.
+
+### 28.2. Thiết kế
+
+Hai nhánh, chạy lần lượt, cùng nối từ `runs/2-3/tuning/batch2048-restart-1.84m-seed1/checkpoints/step_001843200.pt` (mạng, optimizer, bộ đếm bước), cùng cấu hình C, `algo.total_steps=2457600` (thêm 614.400 bước, 6 checkpoint). Lịch trần tốc độ học và lịch entropy tính theo bộ đếm bước: trần bắt đầu ở 8e-4 × 0,25 = 2e-4 rồi về 0, entropy 0,00325 → 0,001. Tốc độ học thật khởi động từ giá trị đã lưu trong optimizer rồi tăng × 1,5 mỗi lần cập nhật theo luật KL.
+
+| Nhánh | Thư mục | Khác cấu hình C |
+|---|---|---|
+| **γ 0,95** | `runs/2-3/tuning/cont-gamma95-2.46m-seed1` | `algo.gamma=0.95 env.weights=[0.5,0.5,1.0,0.0,0.0] env.flag_bonus=1.0` |
+| Đối chứng | `runs/2-3/tuning/cont-control-2.46m-seed1` | không |
+
+Luật đề: nối từ checkpoint của chính nhóm là "học chuyển giao" (Mục 3.4). γ và trọng số thưởng là siêu tham số (Mục 3.4). `evaluate.py` và phần `eval_mode` không đổi. Mạng nộp từ nhánh này tái tạo được bằng hai lệnh: lượt C 1,84M, rồi lượt nối (Mục 3.5.4). `check_rules.sh` được sửa để chấp nhận `resume` trỏ tới checkpoint trong `runs/` của nhóm, và vẫn báo sai nếu trỏ ra ngoài.
+
+Chấm: checkpoint cuối, 100 lượt seed 7 và 100 lượt seed 11 song song. Nếu Y ≥ 0,88 thì chấm 20 lượt × 10 seed. Nếu đạt ≥ 0,90 thì chấm ngược các checkpoint trước theo kiểu chia đôi, để tìm checkpoint sớm nhất còn đạt (mục tiêu ít bước).
+
+### 28.3. Dự đoán và cách đọc (chốt trước)
+
+| | C 1,84M | Đối chứng 2,46M | **γ 0,95, 2,46M** |
+|---|---|---|---|
+| Y (seed 7 + 11) | 0,835 | 0,86 (0,82–0,89) | **0,88 (0,83–0,92)** |
+| Lượt hỏng do lấy mẫu / tổng lượt hỏng | 11/16 | khoảng 2/3 | khoảng 1/2 |
+
+- **γ 0,95 hơn đối chứng ≥ 0,03:** đòn bẩy có tác dụng. Chấm 10 seed. Nếu đạt 0,90 thì tìm checkpoint sớm nhất, rồi tính tới lịch γ tăng dần trong một lượt từ đầu để bớt bước.
+- **Hai nhánh chênh dưới 0,03:** γ không giúp ở mức đo được; phần lợi (nếu có) là của số bước thêm.
+- **γ 0,95 thua đối chứng ≥ 0,03:** đổi γ giữa chừng làm hỏng (critic phải học lại). Xem mất mát critic và KL ở đầu lượt nối.
+
+### 28.4. Kết quả (ghi 29/11/2026, 11:25)
+
+Hai nhánh học lần lượt 09:51–10:29 và 10:36–11:15, khoảng 255–270 bước/giây; GPU cao nhất 72 °C. Critic của nhánh γ 0,95 thích nghi nhanh: explained variance 0,09 ở lần cập nhật đầu, 0,72 ở lần thứ hai, 0,94 sau 90k bước.
+
+| | C 1,84M | Đối chứng 2,46M | **γ 0,95, 2,46M** | Dự đoán γ 0,95 |
+|---|---|---|---|---|
+| Seed 7 / seed 11 | 84 / 83 | 85 / 84 | **88 / 87** | |
+| **Y** | 0,835 | 0,845 | **0,875** | 0,88 (0,83–0,92) |
+| Chết: < 1664 / đoạn cá / 2080–2592 / 2592–3136 / ≥ 3136 (200 lượt) | 6 / 9 / 13 / 1 / 4 | 3 / 3 / 12 / 6 / 7 | 4 / 6 / **8** / 3 / 4 | |
+| Entropy ở 10% bước cuối | 0,30 | 0,23 | 0,25 | |
+| Chạm cờ lúc học, 10% bước cuối | 0,79 | 0,85 | 0,89 | |
+| Lấy mẫu / chọn xác suất cao nhất (`sampling_errors.py`, seed 7) | 84 / 29 của 31 | – | 88 / 30 của 31 | |
+| Lượt hỏng cứu được bằng chọn xác suất cao nhất | **11/16** | – | **6/12** | khoảng 1/2 |
+
+- **Rơi vào nhánh "đòn bẩy có tác dụng" của cách đọc đã chốt:** γ 0,95 hơn đối chứng đúng 0,03 (175/200 so với 169/200). Riêng hiệu này chưa có ý nghĩa thống kê (sai số chuẩn của hiệu khoảng 0,035, z ≈ 0,9).
+- **Cơ chế khớp dự đoán.** Phần hỏng do lấy mẫu giảm từ 11 xuống 6 trên 100 lượt; phần hỏng do kỹ năng giữ ở 5–6. Phần giảm nằm ở vùng hố 2080–2592 (8 so với 12 ở đối chứng và 13 ở C 1,84M).
+- **Học thêm 614.400 bước với γ 0,9 chỉ thêm 0,01** (0,835 → 0,845). Đường cũ (chỉ thêm bước) chững, đúng như Mục 27.1 dự báo từ bản nộp 3M.
+- Theo luật đã chốt: chấm 20 lượt × 10 seed cho mạng γ 0,95 (Mục 28.6).
+
+### 28.5. Bước kế tiếp để bớt bước: γ 0,95 nối từ C 1,23M, tổng 1,84M (ghi 11:25, trước khi chạy)
+
+Mục tiêu là ít bước. C 1,84M đạt 0,835 bằng một lượt γ 0,9 liền. Lượt này giữ nguyên tổng số bước (1.843.200), nhưng 614.400 bước cuối học với γ 0,95, nối từ checkpoint 1.228.800 của lượt C (`runs/2-3/tuning/batch2048-restart-seed1`, Y 0,78). Như vậy so được thẳng với C 1,84M ở cùng số bước.
+
+- Lệnh: `bash experiments/start_2-3_cont.sh gamma95 1843200 c123`. Thư mục `runs/2-3/tuning/cont-gamma95-from1.23m-1.84m-seed1`.
+- Lịch: trần tốc độ học 8e-4 × (1 − 1,2288/1,8432) = 2,7e-4 rồi về 0; entropy 0,004 → 0,001. Tốc độ học thật khởi động từ giá trị đã lưu.
+- **Dự đoán: Y 0,86 (0,81–0,90).** Cách tính: từ cùng điểm nối, đi tiếp với γ 0,9 thì khoảng bằng C 1,84M (0,835); γ 0,95 thêm khoảng +0,03 như Mục 28.4.
+- **Cách đọc:** Y ≥ 0,86 thì γ muộn thay được 614.400 bước học thêm (đạt mức của đối chứng 2,46M với 75% số bước). 0,82 ≤ Y < 0,86 thì không phân biệt được với C 1,84M. Y < 0,82 thì nối sớm làm hỏng (nền 1,23M chưa đủ tốt).
+
+### 28.6. Chấm 20 lượt × 10 seed mạng γ 0,95, 2,46M (ghi 29/11/2026, 11:50)
+
+| Mạng | 2026 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Gộp | Số seed ≥ 16/20 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **γ 0,95, 2,46M** (bước 2.457.600) | **19** | 18 | 16 | 18 | 17 | 19 | 19 | 18 | 17 | 18 | **179/200 (89,5%)** | **10/10** |
+| Bản nộp 3M (bước 2.801.664) | 18 | 17 | 15 | 19 | 19 | 16 | 18 | 14 | 18 | 18 | 172/200 (86,0%) | 8/10 |
+| C 1,84M (bước 1.843.200) | 16 | 17 | 18 | 19 | 16 | 17 | 17 | 14 | 17 | 19 | 170/200 (85,0%) | 9/10 |
+
+- **Mạng tốt nhất của 2-3 từ trước tới nay, với 82% số bước của bản nộp** (2.457.600 so với 3.002.368 bước của lượt 3M). Gộp cả 400 lượt (10 seed × 20 và seed 7, 11 × 100): 354/400 = 88,5%.
+- Seed 2026 (đúng lệnh chấm của đề): 19/20. Không seed nào dưới 16/20; thấp nhất 16, ở seed 2.
+- Với tỉ lệ thật 0,885–0,895, xác suất một seed chấm bất kỳ cho ít nhất 16/20 là khoảng 0,95, và cho ít nhất 18/20 là khoảng 0,64.
+- Hiệu so với bản nộp: 179 so với 172 trên cùng 10 seed (+3,5 điểm). So với C 1,84M: +4,5 điểm.
+- **Đề xuất thay bản nộp 2-3 bằng mạng này** (cần Dũng duyệt; cần commit `train_joint.py`, `check_rules.sh`, `start_2-3_cont.sh` và hai thư mục lượt để tái tạo được, Mục 3.5.4).
+
+### 28.7. Kết quả: γ 0,95 nối từ C 1,23M, tổng 1,84M (ghi 29/11/2026, 12:20)
+
+Học 11:23–12:07 (khoảng 210–225 bước/giây vì có lần chấm 10 seed chạy song song); GPU cao nhất 71 °C.
+
+| | C 1,84M (γ 0,9 liền) | **γ 0,95 từ 1,23M, tổng 1,84M** | Dự đoán |
+|---|---|---|---|
+| Seed 7 / seed 11 | 84 / 83 | 86 / 82 | |
+| Y | 0,835 | **0,84** | 0,86 (0,81–0,90) |
+| Chết: < 1664 / đoạn cá / 2080–2592 / 2592–3136 / ≥ 3136 | 6 / 9 / 13 / 1 / 4 | 2 / 5 / 10 / **12** / 3 | |
+| Chạm cờ lúc học, cuối lượt | 0,79 | 0,83 | |
+
+- **Rơi vào nhánh "không phân biệt được với C 1,84M".** Chuyển γ sớm hơn không bớt được bước.
+- Đầu màn và đoạn cá ít chết hơn, vùng hố cũng vậy (10 so với 13). Nhưng xuất hiện chỗ hỏng mới ở x 2907–2922 (8 lượt), làm vùng 2592–3136 lên 12. Từ nền 1,23M (Y 0,78) chính sách còn thiếu kỹ năng ở các vùng sau; γ cao giảm lỗi do lấy mẫu nhưng không thay được số lần luyện.
+- Cách hiểu: γ 0,95 có lợi nhất khi chính sách đã vững, tức ở giai đoạn cuối. Đúng như cách dùng trong paper (tăng γ dần) và ở 2-1 (nối từ checkpoint 6,3M).
+
+### 28.8. Nối ngắn hơn: γ 0,95 từ C 1,84M, tổng 2,15M (ghi 12:20, trước khi chạy)
+
+Câu hỏi: cần bao nhiêu bước nối để có phần lợi của γ? Lượt nối 614.400 bước đạt 0,875 (10 seed: 0,895). Lượt này nối 307.200 bước (3 checkpoint), mọi thứ khác như Mục 28.2.
+
+- Lệnh: `bash experiments/start_2-3_cont.sh gamma95 2150400`. Thư mục `runs/2-3/tuning/cont-gamma95-2.15m-seed1`.
+- Lịch: trần tốc độ học 8e-4 × (1 − 1,8432/2,1504) = 1,14e-4 rồi về 0 (lượt 2,46M: 2e-4); entropy 0,0023 → 0,001. Critic thích nghi với γ mới trong khoảng 90k bước (Mục 28.4).
+- **Dự đoán: Y 0,86 (0,82–0,89).** Cách tính: phần lợi so với C 1,84M là +0,04 ở 614.400 bước. Nửa số bước nối với trần tốc độ học thấp hơn thì được khoảng 2/3 phần đó.
+- **Cách đọc:** Y ≥ 0,87 thì 2,15M thay được 2,46M (bớt 12,5% số bước); chấm 10 seed. 0,84 ≤ Y < 0,87 thì phần lợi giảm theo số bước nối. Y < 0,84 thì 307.200 bước không đủ.
+
+**Kết quả (12:45):** seed 7: 88, seed 11: 83, **Y = 0,855**, đúng dự đoán. Chết: < 1664 / đoạn cá / 2080–2592 / 2592–3136 / ≥ 3136 = 3 / 4 / 10 / 7 / 5. Rơi vào nhánh "phần lợi giảm theo số bước nối". Không chấm 10 seed.
+
+| Tổng bước | 1,84M (C, γ 0,9) | 2,15M (nối γ 0,95) | 2,46M (nối γ 0,95) | 2,46M (nối γ 0,9) |
+|---|---|---|---|---|
+| Y (seed 7 + 11) | 0,835 | 0,855 | 0,875 | 0,845 |
+
+Mỗi 307.200 bước nối với γ 0,95 thêm khoảng 0,02.
+
+### 28.9. γ 0,97 ở cùng 2,46M (ghi 12:45, trước khi chạy)
+
+Câu hỏi: ở cùng 2,46M bước, γ cao hơn có giảm thêm lỗi do lấy mẫu không? Ở hố (Mục 28.1), hiệu thưởng giữa qua và rơi là 9,92 với γ 0,97 so với 6,39 với γ 0,95 (gấp 1,55). Nhưng độ lệch trong cùng kết cục cũng tăng (0,78 so với 0,38), và ở 1-1, γ 0,97 làm gradient nhiễu hơn 2–4 lần. Ở 2-1, γ 0,97 nối từ checkpoint đã gỡ được bức tường.
+
+- Lệnh: `bash experiments/start_2-3_cont.sh gamma97 2457600`. Thư mục `runs/2-3/tuning/cont-gamma97-2.46m-seed1`. Thưởng × (1 − 0,97)/(1 − 0,9) = 0,3 (kể cả thưởng cờ) để giữ thang giá trị.
+- **Dự đoán: Y 0,87 (0,82–0,91).** Phần lợi thêm từ tín hiệu mạnh hơn có thể bị nhiễu lớn hơn ăn mất.
+- **Cách đọc:** Y ≥ 0,90 thì γ 0,97 hơn rõ; chấm 10 seed. 0,85 ≤ Y < 0,90 thì không hơn γ 0,95 ở mức đo được. Y < 0,85 thì γ 0,97 quá xa cho lượt nối ngắn.
+
+**Kết quả (13:30):** seed 7: 85, seed 11: 84, **Y = 0,845**. Chết: < 1664 / đoạn cá / 2080–2592 / 2592–3136 / ≥ 3136 = 6 / 3 / 11 / 3 / 8. Rơi vào nhánh "γ 0,97 quá xa cho lượt nối ngắn" (sát ngưỡng 0,85). Chạm cờ lúc học tụt xuống 0,70–0,74 ở giữa phần nối (γ 0,95: 0,78–0,87), rồi lên 0,83 ở cuối. Đúng như lo ngại: tín hiệu mạnh hơn bị nhiễu lớn hơn ăn mất trong 614.400 bước.
+
+### 28.10. Tổng kết các lượt nối (ghi 29/11/2026, 13:30)
+
+| Lượt | Tổng bước | Y (seed 7 + 11) | 20 lượt × 10 seed |
+|---|---|---|---|
+| C 1,84M (γ 0,9 liền) | 1.843.200 | 0,835 | 170/200 |
+| γ 0,95 nối từ 1,23M | 1.843.200 | 0,84 | – |
+| γ 0,95 nối từ 1,84M | 2.150.400 | 0,855 | – |
+| γ 0,9 nối từ 1,84M (đối chứng) | 2.457.600 | 0,845 | – |
+| **γ 0,95 nối từ 1,84M** | **2.457.600** | **0,875** | **179/200 (seed 2026: 19/20)** |
+| γ 0,97 nối từ 1,84M | 2.457.600 | 0,845 | – |
+| Bản nộp (lượt 3M cũ) | 2.801.664 | 0,865 | 172/200 |
+
+- γ 0,95 ở giai đoạn cuối, khi chính sách đã vững, là đòn bẩy duy nhất trong đợt này tăng được Y vượt mức đối chứng. Lợi khoảng +0,02 cho mỗi 307.200 bước nối.
+- γ chuyển sớm (từ 1,23M) hay γ cao hơn (0,97) đều không hơn đối chứng.
+- Mạng nên nộp: `runs/2-3/tuning/cont-gamma95-2.46m-seed1/checkpoints/step_002457600.pt`. Đã thay bản nộp ngày 29/11/2026 (`submission/2-3.pt`; lệnh chấm của đề cho 19/20); cấu hình hai chặng là `configs/group-2-3-fast.yaml` và `configs/group-2-3-fast-cont.yaml`. Tái tạo bằng hai lệnh: `bash experiments/start_2-3_c.sh batch2048 1843200`, rồi `bash experiments/start_2-3_cont.sh gamma95`.
+- Mới có một seed huấn luyện cho mọi lượt nối.
+
+Nguồn của bảng ở Mục 27.2: [François-Lavet 2015](https://arxiv.org/abs/1512.02011), [OpenAI Five](https://openai.com/index/openai-five), [PopArt](https://arxiv.org/abs/1602.07714), [RUDDER](https://arxiv.org/abs/1806.07857), [Salimans và Chen 2018](https://arxiv.org/abs/1812.03381), [Go-Explore](https://www.nature.com/articles/s41586-020-03157-9), [Prioritized Level Replay](https://arxiv.org/abs/2010.03934), [Phasic Policy Gradient](https://arxiv.org/abs/2009.04416), [Procgen](https://arxiv.org/abs/1912.01588), [CoinRun](https://arxiv.org/abs/1812.02341), [RAD](https://arxiv.org/abs/2004.14990), [What Matters in On-Policy RL](https://arxiv.org/abs/2006.05990).

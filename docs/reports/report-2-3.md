@@ -1,10 +1,16 @@
 # Báo cáo màn 2-3
 
-Cập nhật lần cuối: 29/11/2026, 01:15. Màn 2-3 có năm lượt một màn:
+Cập nhật lần cuối: 29/11/2026, 16:40. **Bản nộp 2-3 đổi ngày 29/11/2026** sang mạng γ 0,95 nối tiếp, 2.457.600 bước (`runs/2-3/tuning/cont-gamma95-2.46m-seed1`); lệnh chấm của đề cho 19/20 (`submission/ket-qua-2-3.json`). Trong báo cáo, "bản nộp" không kèm chữ "mới" là mạng 3M nộp trước ngày đó (`runs/2-3/from-scratch-3m`, bước 2.801.664).
+
+Màn 2-3 có mười hai lượt một màn:
 - hai lượt cũ;
 - lượt mang cấu hình tối ưu ở 1-1 sang (`runs/2-3/tuning/best-seed1`);
 - lượt B: cùng cấu hình nhưng 2.048 mẫu mỗi lần cập nhật (`runs/2-3/tuning/batch2048-seed1`);
-- lượt C: cấu hình B, thêm bắt đầu lại từ chỗ hỏng (`runs/2-3/tuning/batch2048-restart-seed1`).
+- lượt C: cấu hình B, thêm bắt đầu lại từ chỗ hỏng (`runs/2-3/tuning/batch2048-restart-seed1`);
+- lượt C dài 1,84M bước (`runs/2-3/tuning/batch2048-restart-1.84m-seed1`);
+- lượt C dài 1,84M bước với chính sách sắc hơn, hệ số entropy 0,01 → −0,004 (`runs/2-3/tuning/batch2048-restart-1.84m-sharp-seed1`);
+- hai lượt nối tiếp từ checkpoint 1,84M của lượt C dài, thêm 614.400 bước: γ 0,95 (`runs/2-3/tuning/cont-gamma95-2.46m-seed1`, **bản nộp mới**) và đối chứng γ 0,9 (`runs/2-3/tuning/cont-control-2.46m-seed1`);
+- ba lượt nối tiếp khác: γ 0,95 từ checkpoint 1,23M của lượt C, tổng 1,84M; γ 0,95 tổng 2,15M; γ 0,97 tổng 2,46M.
 
 Lượt 8 màn không huấn luyện màn này.
 
@@ -12,15 +18,22 @@ Quy ước: **bước** là bước tác tử. **Số chấm** là kết quả c
 
 ## 1. Kết quả tốt nhất hiện có
 
-| Mạng | Checkpoint | 100 lượt, seed 7 | 100 lượt, seed 11 | 20 lượt, seed 2026 |
-|---|---|---|---|---|
-| Chỉ học 2-3, 3 triệu bước (**bản nộp**, `submission/2-3.pt`) | `runs/2-3/from-scratch-3m`, bước 2.801.664 | 86/100 | 87/100 | 18/20 |
-| Chỉ học 2-3, 1,2 triệu bước, lượt B cộng bắt đầu lại từ chỗ hỏng (lượt C) | `runs/2-3/tuning/batch2048-restart-seed1`, bước 1.228.800 | 79/100 | 77/100 | chưa chấm |
-| Chỉ học 2-3, 1,2 triệu bước, cấu hình tối ưu ở 1-1 với 2.048 mẫu mỗi lần cập nhật (lượt B) | `runs/2-3/tuning/batch2048-seed1`, bước 1.228.800 | 75/100 | 66/100 | chưa chấm |
-| Chỉ học 2-3, 1,2 triệu bước, cấu hình tối ưu ở 1-1 | `runs/2-3/tuning/best-seed1`, bước 1.228.800 | 67/100 | 66/100 | chưa chấm |
-| Chỉ học 2-3, 1,2 triệu bước | `runs/2-3/from-scratch`, bước 1.200.128 | 55/100 | chưa chấm | 9/20 |
+| Mạng | Checkpoint | 100 lượt, seed 7 | 100 lượt, seed 11 | 20 lượt, seed 2026 | 20 lượt × 10 seed chấm |
+|---|---|---|---|---|---|
+| Chỉ học 2-3, lượt C dài rồi nối 614.400 bước với γ 0,95 (thưởng × 0,5) (**bản nộp mới**, `submission/2-3.pt`, từ 29/11/2026) | `runs/2-3/tuning/cont-gamma95-2.46m-seed1`, bước 2.457.600 | **88/100** | **87/100** | **19/20** | **179/200, 10/10 seed ≥ 16** |
+| Chỉ học 2-3, 3 triệu bước (bản nộp tới 29/11/2026) | `runs/2-3/from-scratch-3m`, bước 2.801.664 | 86/100 | 87/100 | 18/20 | 172/200, 8/10 seed ≥ 16 |
+| Chỉ học 2-3, lượt C dài rồi nối 614.400 bước với γ 0,9 (đối chứng) | `runs/2-3/tuning/cont-control-2.46m-seed1`, bước 2.457.600 | 85/100 | 84/100 | chưa chấm | – |
+| Chỉ học 2-3, lượt C (1,23M) rồi nối 614.400 bước với γ 0,95, tổng 1,84M | `runs/2-3/tuning/cont-gamma95-from1.23m-1.84m-seed1`, bước 1.843.200 | 86/100 | 82/100 | chưa chấm | – |
+| Chỉ học 2-3, lượt C dài rồi nối 307.200 bước với γ 0,95, tổng 2,15M | `runs/2-3/tuning/cont-gamma95-2.15m-seed1`, bước 2.150.400 | 88/100 | 83/100 | chưa chấm | – |
+| Chỉ học 2-3, lượt C dài rồi nối 614.400 bước với γ 0,97 (thưởng × 0,3) | `runs/2-3/tuning/cont-gamma97-2.46m-seed1`, bước 2.457.600 | 85/100 | 84/100 | chưa chấm | – |
+| Chỉ học 2-3, 1,84 triệu bước, lượt C dài | `runs/2-3/tuning/batch2048-restart-1.84m-seed1`, bước 1.843.200 | 84/100 | 83/100 | 16/20 | 170/200, 9/10 seed ≥ 16 |
+| Chỉ học 2-3, 1,84 triệu bước, lượt C dài, entropy 0,01 → −0,004 | `runs/2-3/tuning/batch2048-restart-1.84m-sharp-seed1`, bước 1.843.200 | 85/100 | 81/100 | chưa chấm | không chấm (Y không hơn) |
+| Chỉ học 2-3, 1,2 triệu bước, lượt B cộng bắt đầu lại từ chỗ hỏng (lượt C) | `runs/2-3/tuning/batch2048-restart-seed1`, bước 1.228.800 | 79/100 | 77/100 | chưa chấm | – |
+| Chỉ học 2-3, 1,2 triệu bước, cấu hình tối ưu ở 1-1 với 2.048 mẫu mỗi lần cập nhật (lượt B) | `runs/2-3/tuning/batch2048-seed1`, bước 1.228.800 | 75/100 | 66/100 | chưa chấm | – |
+| Chỉ học 2-3, 1,2 triệu bước, cấu hình tối ưu ở 1-1 | `runs/2-3/tuning/best-seed1`, bước 1.228.800 | 67/100 | 66/100 | chưa chấm | – |
+| Chỉ học 2-3, 1,2 triệu bước | `runs/2-3/from-scratch`, bước 1.200.128 | 55/100 | chưa chấm | 9/20 | – |
 
-Màn 2-3 vượt ngưỡng ở bản nộp, nhưng sát ngưỡng hơn 1-1 và 4-1: gộp hai seed là 173/200. Ba lượt 1,2M bước mới chưa tới ngưỡng (Y = 0,665, 0,705 và 0,780), nên không thay bản nộp. Chưa có mạng nhiều màn nào học 2-3.
+Bản nộp cũ vượt ngưỡng, nhưng sát ngưỡng hơn 1-1 và 4-1: gộp hai seed là 173/200. **Lượt C dài 1,84M bước là lượt đầu tiên dưới 3M bước vượt ngưỡng.** Chấm 20 lượt với 10 seed, nó ngang bản nộp (85,0% so với 86,0%) với 61% số bước (`docs/optimize-1-1.md`, Mục 24.7). Làm chính sách sắc hơn (hệ số entropy xuống −0,004) không tăng Y (0,83 so với 0,835): chỗ chết dồn từ đầu màn và đoạn cá sang vùng 2304–2592 (Mục 25.5). **Nối thêm 614.400 bước với γ 0,95 cho Y 0,875; nối thêm cùng số bước với γ 0,9 chỉ được 0,845** (`docs/optimize-1-1.md`, Mục 28). **Chấm 20 lượt × 10 seed, mạng γ 0,95 được 179/200 (89,5%), 10/10 seed ≥ 16, seed 2026 được 19/20: cao nhất của 2-3, với 82% số bước của bản nộp cũ** (Mục 28.6). Mạng này thay bản nộp ngày 29/11/2026; chạy lại lệnh chấm của đề trên `submission/2-3.pt` cho đúng 19/20 như lần chấm trước, cùng từng vị trí x. Cấu hình: `configs/group-2-3-fast.yaml` (chặng 1) và `configs/group-2-3-fast-cont.yaml` (chặng 2). Chưa có mạng nhiều màn nào học 2-3.
 
 ## 2. Các lượt chạy có huấn luyện 2-3
 
@@ -33,6 +46,10 @@ Mọi lượt đều dùng seed 1, γ = 0,9, bộ hành động `simple`. Hai l�
 | `runs/2-3/tuning/best-seed1` (28/11) | 1 | 1.228.800 | 1.228.800 | luật KL (mục tiêu 0,02), trần 4e-4 giảm về 0; λ 0,95; entropy 0,01 → 0,001 | 66% |
 | `runs/2-3/tuning/batch2048-seed1` (lượt B, 28/11) | 1 | 1.228.800 | 1.228.800 | như trên nhưng trần 8e-4; 16 × 128 mẫu mỗi lần cập nhật, 8 minibatch 256 mẫu | 67% |
 | `runs/2-3/tuning/batch2048-restart-seed1` (lượt C, 28/11) | 1 | 1.228.800 | 1.228.800 | như lượt B, thêm `env.failure_restart` (chỉ lúc huấn luyện) | 81% (chỉ tính lượt từ đầu màn) |
+| `runs/2-3/tuning/batch2048-restart-1.84m-seed1` (lượt C dài, 29/11) | 1 | 1.843.200 | 1.843.200 | như lượt C; hai lịch kéo dài theo số bước | 74% ở 400k bước cuối (chỉ tính lượt từ đầu màn) |
+| `runs/2-3/tuning/batch2048-restart-1.84m-sharp-seed1` (lượt C dài, chính sách sắc, 29/11) | 1 | 1.843.200 | 1.843.200 | như lượt C dài, nhưng hệ số entropy 0,01 → −0,004 (qua 0 ở 71% số bước) | 81% ở 10% bước cuối; entropy cuối 0,19 (lượt C dài: 0,30) |
+| `runs/2-3/tuning/cont-gamma95-2.46m-seed1` (nối từ lượt C dài, 29/11) | 1 | 2.457.600 (1.843.200 + 614.400) | 2.457.600 | như lượt C dài, nhưng γ 0,95 và thưởng × 0,5 ở phần nối; lịch trần tốc độ học và entropy tính theo tổng 2.457.600 | 89% ở 10% bước cuối |
+| `runs/2-3/tuning/cont-control-2.46m-seed1` (nối từ lượt C dài, đối chứng, 29/11) | 1 | 2.457.600 (1.843.200 + 614.400) | 2.457.600 | như lượt C dài, chỉ học thêm | 85% ở 10% bước cuối |
 
 - Lượt mới dùng `configs/group-2-3-tuning.yaml` cộng các khóa ghi đè của cấu hình `c1-e0-f1-g0` (ghi trong `runs/transfer/batch.log` và `config.yaml` của lượt). Lý do chọn cấu hình và dự đoán ghi trước ở `docs/optimize-1-1.md`, Mục 9.5; kết quả ở Mục 14.
 
@@ -72,7 +89,7 @@ Giới hạn: mỗi lượt chỉ một seed. Hai lượt chỉ khác một dòn
 
 Bảng đủ 30 checkpoint ở Mục 13 của `docs/nhat-ky-trong-tu.md`.
 
-- Checkpoint 2.801.664 được chọn nộp vì cao nhất khi gộp hai seed (173/200) và đạt 18/20 theo lệnh chấm. Tệp `submission/ket-qua-2-3.json` ghi 18/20; hai lượt hỏng dừng ở x = 1989 và x = 3179.
+- Checkpoint 2.801.664 được chọn nộp vì cao nhất khi gộp hai seed (173/200) và đạt 18/20 theo lệnh chấm. Tới 29/11/2026, tệp `submission/ket-qua-2-3.json` ghi 18/20; hai lượt hỏng dừng ở x = 1989 và x = 3179.
 - Hai checkpoint cạnh nhau có thể chênh nhiều: 53 rồi 36 ở 0,8–0,9 triệu bước, 72 rồi 57 ở 1,5–1,7 triệu bước. Với 20 lượt, checkpoint 2.703.360 được 14/20 trong khi hai checkpoint cạnh nó được 16 và 18.
 - Ở cùng bước, lượt 3 triệu bước cao hơn lượt 1,2 triệu bước: 58 so với 46 ở bước 1.003.520, 61 so với 55 ở bước 1.200.128.
 
@@ -133,27 +150,85 @@ Lượt C giữ cấu hình B và thêm `env.failure_restart`: khi một lượt
 - **Lượt bắt đầu lại chiếm 20% số bước.** Ba vùng cuối nhận thêm khoảng 35% số lần tới, nhưng mỗi lần tới như vậy dạy được ít hơn một lần tới từ đầu màn (Mục 23.5 của `docs/optimize-1-1.md`).
 - Chưa tới 0,8 nên chưa chấm 20 lượt với nhiều seed.
 
+### Lượt C dài 1,84M bước (`runs/2-3/tuning/batch2048-restart-1.84m-seed1`, 29/11)
+
+Cấu hình giống hệt lượt C, chỉ đổi `algo.total_steps=1843200` (900 lần cập nhật, 18 checkpoint). Lịch tốc độ học và lịch entropy tính theo `total_steps`, nên cả hai kéo dài 1,5 lần và không so được từng checkpoint với lượt 1,23M. Dự đoán ghi trước ở `docs/optimize-1-1.md`, Mục 24; kết quả ở Mục 24.6.
+
+| Bước | 102k | 205k | 307k | 410k | 512k | 614k | 717k | 819k | 922k |
+|---|---|---|---|---|---|---|---|---|---|
+| Chạm cờ /100 (seed 7) | 0 | 10 | 27 | 33 | 35 | 36 | 53 | 55 | 49 |
+| x trung bình (seed 7) | 1910 | 2117 | 2475 | 2613 | 2732 | 2774 | 3014 | 2959 | 2838 |
+
+| Bước | 1,02M | 1,13M | 1,23M | 1,33M | 1,43M | 1,54M | 1,64M | 1,74M | 1,84M |
+|---|---|---|---|---|---|---|---|---|---|
+| Chạm cờ /100 (seed 7) | 59 | 48 | 57 | 72 | 75 | 71 | 80 | 83 | **84** |
+| Chạm cờ /100 (seed 11) | | | | | | | | | **83** |
+| x trung bình (seed 7) | 3143 | 2979 | 3068 | 3272 | 3268 | 3256 | 3336 | 3354 | 3372 |
+
+- **Y = 167/200 = 0,835, lần đầu một lượt dưới 3M bước vượt ngưỡng 0,8.** Dự đoán ghi trước là 0,79 (0,75–0,83), hoặc khoảng 0,84 nếu phần C hơn luật ở 1,23M là thật.
+- **Checkpoint cuối không phải may:** ba checkpoint cuối 80, 83, 84 (trung bình 82,3). Số lượt chết ở x ≥ 2304 (seed 7) giảm đều ở sáu checkpoint cuối: 18, 12, 19, 10, 8, 8.
+- **Đúng lệnh chấm của đề (20 lượt, seed 2026): 16/20**, vừa đúng ngưỡng. Bản nộp được 18/20.
+- 1,84M bước là 61% số bước của bản nộp (3.002.368).
+
+### Lượt C dài, chính sách sắc (`runs/2-3/tuning/batch2048-restart-1.84m-sharp-seed1`, 29/11)
+
+Giống lượt C dài, chỉ đổi `algo.ent_coef_final=-0.004`: hệ số entropy đi 0,01 → −0,004, qua 0 ở 71% số bước. Dự đoán ghi trước ở `docs/optimize-1-1.md`, Mục 25; kết quả ở Mục 25.5. Vòng chấm các checkpoint giữa bị dừng sau 11 checkpoint (không đổi quyết định), nên các ô 1,23M–1,74M để trống.
+
+| Bước | 102k | 205k | 307k | 410k | 512k | 614k | 717k | 819k | 922k | 1,02M | 1,13M | 1,84M |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Chạm cờ /100, seed 7 (lượt sắc) | 0 | 6 | 21 | 29 | 40 | 44 | 57 | 58 | 50 | 68 | 73 | **85** |
+| Chạm cờ /100, seed 7 (lượt C dài) | 0 | 10 | 27 | 33 | 35 | 36 | 53 | 55 | 49 | 59 | 48 | 84 |
+| Chạm cờ /100, seed 11 (lượt sắc) | | | | | | | | | | | | **81** |
+
+- **Y = 166/200 = 0,83**, ngang lượt C dài (0,835). Dự đoán ghi trước là 0,865 (0,80–0,90).
+- Entropy cuối 0,19 (dự đoán 0,20–0,25), tức chính sách đã sắc như tính, nhưng Y không tăng.
+- Ở 1,02M–1,13M bước lượt sắc đi trước (68 và 73 so với 59 và 48), rồi tới cuối thì hai lượt bằng nhau.
+
+### Hai lượt nối tiếp từ lượt C dài (`runs/2-3/tuning/cont-*-2.46m-seed1`, 29/11)
+
+Cả hai nạp mạng, optimizer và bộ đếm bước từ checkpoint 1.843.200 của lượt C dài, rồi học thêm 614.400 bước với cấu hình C (học chuyển giao từ checkpoint của chính nhóm, đề bài Mục 3.4). Nhánh γ 0,95 đổi `algo.gamma=0.95` và nhân thưởng (kể cả thưởng cờ) với 0,5 để giữ thang giá trị. Lý do và dự đoán ghi trước ở `docs/optimize-1-1.md`, Mục 27–28; chỉ chấm checkpoint cuối.
+
+| Vùng x (chết / số lượt tới được, 200 lượt seed 7 + 11) | Lượt C 1,84M | Đối chứng 2,46M | **γ 0,95, 2,46M** |
+|---|---|---|---|
+| 1056–1248 | 3/199 (1,5%) | 2/200 (1,0%) | 1/200 (0,5%) |
+| 1312–1408 | 2/196 (1,0%) | 1/198 (0,5%) | 1/199 (0,5%) |
+| 1536–1600 | 0/194 (0%) | 0/197 (0%) | 2/198 (1,0%) |
+| 1664–2080 (đoạn cá) | 9/194 (4,6%) | 3/197 (1,5%) | 6/196 (3,1%) |
+| 2304–2592 (hố lên bục cao) | 13/185 (7,0%) | 12/194 (6,2%) | **8/190 (4,2%)** |
+| 2624–3040 | 1/172 (0,6%) | 6/182 (3,3%) | 3/182 (1,6%) |
+| 3136–3360 | 4/171 (2,3%) | 7/176 (4,0%) | 4/179 (2,2%) |
+| **Chạm cờ** | 167/200 | 169/200 | **175/200** |
+
+- γ 0,95 hơn đối chứng 0,03 (đúng ngưỡng đã chốt), phần lớn ở vùng hố. Riêng hiệu này chưa có ý nghĩa thống kê (z ≈ 0,9).
+- Chẩn đoán `experiments/sampling_errors.py` (100 lượt seed 7): mạng γ 0,95 qua 88/100 khi lấy mẫu và 30/31 khi chọn xác suất cao nhất. Lượt hỏng cứu được bằng chọn xác suất cao nhất giảm từ 11/16 (lượt C 1,84M) xuống 6/12.
+- Học thêm 614.400 bước với γ 0,9 chỉ thêm 0,01, nên phần lợi của nhánh γ 0,95 chủ yếu đến từ γ.
+- Chấm 20 lượt × 10 seed, mạng γ 0,95 được 19 18 16 18 17 19 19 18 17 18 (seed 2026 trước): 179/200, so với 172/200 của bản nộp trên cùng các seed.
+- **Nối ngắn hơn hoặc γ cao hơn đều kém hơn:** nối 307.200 bước với γ 0,95 (tổng 2,15M) được Y 0,855; nối 614.400 bước với γ 0,97 (thưởng × 0,3) được 0,845, ngang đối chứng.
+- **Chuyển γ sớm hơn không giúp:** nối 614.400 bước với γ 0,95 từ checkpoint 1,23M của lượt C (`runs/2-3/tuning/cont-gamma95-from1.23m-1.84m-seed1`, tổng 1,84M) chỉ đạt Y 0,84, ngang lượt C 1,84M. Chết ở vùng 2592–3136 tăng lên 12/200, phần lớn ở x 2907–2922.
+
 ## 5. Mario hỏng ở đâu
 
-### Ba lượt ở checkpoint cuối, theo vùng (chết / số lượt tới được)
+### Các lượt ở checkpoint cuối, theo vùng (chết / số lượt tới được)
 
 Vùng lấy từ bản đồ `figures/2-3-map.png` (`experiments/level_map.py`, `docs/optimize-1-1.md` Mục 9.3).
 
-| Vùng x | Cũ 1,2M (100 lượt seed 7) | **Mới 1,23M** | **Lượt B 1,23M** | **Lượt C 1,23M** | Bản nộp 3M |
-|---|---|---|---|---|---|
-| 1056–1248 | 1/98 (1,0%) | 4/200 (2,0%) | 1/198 (0,5%) | 2/199 (1,0%) | 3/199 (1,5%) |
-| 1312–1408 | 1/97 (1,0%) | 0/196 (0%) | 5/197 (2,5%) | 4/197 (2,0%) | 1/196 (0,5%) |
-| 1536–1600 | 2/96 (2,1%) | 2/196 (1,0%) | 0/192 (0%) | 0/192 (0%) | 1/195 (0,5%) |
-| 1664–2080 (đoạn cá) | 13/94 (13,8%) | **12/194 (6,2%)** | 17/192 (8,9%) | 16/192 (8,3%) | 10/194 (5,2%) |
-| 2080–2304 | 0/81 | 0/182 | 1/175 | 1/176 | 0/184 |
-| 2304–2592 | 9/81 (11,1%) | **22/182 (12,1%)** | 14/174 (8,0%) | 2/175 (1,1%) | 4/184 (2,2%) |
-| 2624–3040 | 8/72 (11,1%) | 10/160 (6,2%) | 16/160 (10,0%) | 5/173 (2,9%) | 7/180 (3,9%) |
-| 3136–3360 | 9/64 (14,1%) | **17/150 (11,3%)** | 3/144 (2,1%) | 12/168 (7,1%) | 5/173 (2,9%) |
+| Vùng x | Cũ 1,2M (100 lượt seed 7) | **Mới 1,23M** | **Lượt B 1,23M** | **Lượt C 1,23M** | **Lượt C 1,84M** | **Lượt C 1,84M sắc** | Bản nộp 3M |
+|---|---|---|---|---|---|---|---|
+| 1056–1248 | 1/98 (1,0%) | 4/200 (2,0%) | 1/198 (0,5%) | 2/199 (1,0%) | 3/199 (1,5%) | 0/200 (0%) | 3/199 (1,5%) |
+| 1312–1408 | 1/97 (1,0%) | 0/196 (0%) | 5/197 (2,5%) | 4/197 (2,0%) | 2/196 (1,0%) | 0/200 (0%) | 1/196 (0,5%) |
+| 1536–1600 | 2/96 (2,1%) | 2/196 (1,0%) | 0/192 (0%) | 0/192 (0%) | 0/194 (0%) | 0/200 (0%) | 1/195 (0,5%) |
+| 1664–2080 (đoạn cá) | 13/94 (13,8%) | **12/194 (6,2%)** | 17/192 (8,9%) | 16/192 (8,3%) | 9/194 (4,6%) | **2/200 (1,0%)** | 10/194 (5,2%) |
+| 2080–2304 | 0/81 | 0/182 | 1/175 | 1/176 | 0/185 | 0/198 | 0/184 |
+| 2304–2592 | 9/81 (11,1%) | **22/182 (12,1%)** | 14/174 (8,0%) | 2/175 (1,1%) | **13/185 (7,0%)** | **19/198 (9,6%)** | 4/184 (2,2%) |
+| 2624–3040 | 8/72 (11,1%) | 10/160 (6,2%) | 16/160 (10,0%) | 5/173 (2,9%) | 1/172 (0,6%) | 4/179 (2,2%) | 7/180 (3,9%) |
+| 3136–3360 | 9/64 (14,1%) | **17/150 (11,3%)** | 3/144 (2,1%) | 12/168 (7,1%) | 4/171 (2,3%) | 8/175 (4,6%) | 5/173 (2,9%) |
 
 Các cột trừ cột đầu đều gộp 200 lượt seed 7 + 11.
 
 - **Lượt B so với lượt mới:** ba vùng cuối gộp chết 33/174 (19,0%) so với 49/182 (26,9%), z ≈ 1,8. Vùng cuối 3136–3360 đã ngang bản nộp (2,1%). Đoạn cá thì nhích lên, 8,9% so với 6,2% (z ≈ −1,0, trong độ nhiễu).
 - **Lượt C:** ba vùng cuối gộp chết 19/175 (10,9%), so với 19,0% của B (z ≈ 2,1). Ở checkpoint trước đó (1,13M) thì không như vậy: seed 7 của C có 16 lượt chết ở x ≥ 2304, B có 11. Đoạn cá vẫn như B (8,3%), và đây giờ là chỗ chết nhiều nhất của cả ba lượt mới.
+- **Lượt C 1,84M:** đoạn cá còn 4,6%, ngang bản nộp. Vùng 2304–2592 thành chỗ chết nhiều nhất (7,0%, so với 2,2% ở bản nộp); hai vùng cuối đã thấp hơn bản nộp. Một lượt khác chết ở x 711, trước mọi vùng.
+- **Lượt C 1,84M sắc:** không chết lần nào trước x 1979, và đoạn cá chỉ còn 1,0% (thấp nhất mọi lượt). Bù lại, vùng 2304–2592 chết 9,6% và các lượt chết dồn vào vài điểm (x 2461 bốn lần, x 2534 ba lần), tức mạng lặp lại cùng một cú nhảy sai. Hai vùng cuối cũng chết nhiều hơn lượt C 1,84M (12 so với 5). Ngoài các vùng có một lượt chết ở x 3426.
 
 - **Đoạn cá đã gần bằng bản nộp** (6,2% so với 5,2%). Dự đoán ghi trước (10–16%) sai theo hướng tốt.
 - **Phần hỏng còn lại dồn về hai vùng sau:** 2304–2592 (12,1%) và 3136–3360 (11,3%). Ở bản nộp hai vùng này chỉ còn 2–3%, tức lượt 3M học được chúng nhờ thêm bước.
@@ -217,7 +292,7 @@ Các cột trừ cột đầu đều gộp 200 lượt seed 7 + 11.
 ## 7. Điều chưa biết
 
 - Đạp trúng cá có phải là nguyên nhân làm rơi hố ở x = 1989 hay chỉ đi cùng nhau.
-- Hai cách chưa thử: cho một phần môi trường huấn luyện bắt đầu ngay trước x≈1800 để gặp đoạn đó nhiều hơn; hạ `ent_coef_final` xuống dưới 0,002.
+- Cho một phần môi trường huấn luyện bắt đầu ngay trước x≈1800 đã làm (lượt C, bắt đầu lại từ chỗ hỏng). Hạ `ent_coef_final` xuống −0,004 cũng đã thử (lượt C 1,84M sắc): không tăng Y.
 - Học 2-3 cùng các màn khác trong một mạng thì nhanh hơn hay chậm hơn tính theo bước riêng (ở 1-1 và 4-1 đã có số; ở 2-3 chưa có lượt nào).
 - Vì sao hai mạng nhiều màn dừng ở x = 146 trên 2-3 trong khi hai mạng một màn đi qua được chỗ đó.
 - Mọi kết quả mới có một seed huấn luyện.
@@ -238,3 +313,8 @@ Các hướng mở rộng chung cho mọi màn ở `docs/extension-directions.md
 | 28/11/2026 | Thêm lượt `runs/2-3/tuning/best-seed1` (cấu hình tối ưu ở 1-1, 1.228.800 bước, Y 0,665): Mục 1, 2, 4, bảng vùng ở Mục 5, Mục 7. |
 | 29/11/2026 | Thêm lượt B `runs/2-3/tuning/batch2048-seed1` (2.048 mẫu mỗi lần cập nhật, 1.228.800 bước, Y 0,705): Mục 1, 2, 4, bảng vùng ở Mục 5, Mục 7. |
 | 29/11/2026 | Thêm lượt C `runs/2-3/tuning/batch2048-restart-seed1` (nền B, bắt đầu lại từ chỗ hỏng, 1.228.800 bước, Y 0,780): Mục 1, 2, 4, bảng vùng ở Mục 5, Mục 7. |
+| 29/11/2026 | Thêm lượt C dài `runs/2-3/tuning/batch2048-restart-1.84m-seed1` (1.843.200 bước, Y 0,835, 16/20 ở seed 2026) và lần chấm 20 lượt × 10 seed của nó và của bản nộp (170/200 so với 172/200): Mục 1, 2, 4, bảng vùng ở Mục 5. |
+| 29/11/2026 | Thêm lượt C dài với chính sách sắc `runs/2-3/tuning/batch2048-restart-1.84m-sharp-seed1` (entropy 0,01 → −0,004, 1.843.200 bước, Y 0,83): Mục 1, 2, 4, bảng vùng ở Mục 5, Mục 7. Từ lượt này chỉ chấm checkpoint cuối (`experiments/run_single_arm.sh`). |
+| 29/11/2026 | Thêm hai lượt nối tiếp từ lượt C dài: γ 0,95 `runs/2-3/tuning/cont-gamma95-2.46m-seed1` (Y 0,875) và đối chứng γ 0,9 `runs/2-3/tuning/cont-control-2.46m-seed1` (Y 0,845): Mục 1, 2, 4. |
+| 29/11/2026 | Chấm 10 seed mạng γ 0,95 (179/200, seed 2026: 19/20). Thêm ba lượt nối: γ 0,95 từ 1,23M tổng 1,84M (Y 0,84), γ 0,95 tổng 2,15M (Y 0,855), γ 0,97 tổng 2,46M (Y 0,845): Mục 1, 4. |
+| 29/11/2026 | Thay bản nộp 2-3 bằng mạng γ 0,95, bước 2.457.600 (lệnh chấm của đề: 19/20); thêm `configs/group-2-3-fast.yaml` và `configs/group-2-3-fast-cont.yaml`: đầu báo cáo, Mục 1. |

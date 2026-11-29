@@ -27,7 +27,9 @@ SPEC = LEVELS["2-3"]
 ZONES, FLAG = SPEC["zones"], SPEC["flag"]
 RUNS = [("đối chứng", "runs/2-3/tuning/best-seed1"), ("B", "runs/2-3/tuning/batch2048-seed1"),
         ("C (nền đối chứng)", "runs/2-3/tuning/restart-seed1"),
-        ("C (nền B)", "runs/2-3/tuning/batch2048-restart-seed1")]
+        ("C (nền B)", "runs/2-3/tuning/batch2048-restart-seed1"),
+        ("C 1,84M (nền B)", "runs/2-3/tuning/batch2048-restart-1.84m-seed1"),
+        ("C 1,84M sắc (nền B)", "runs/2-3/tuning/batch2048-restart-1.84m-sharp-seed1")]
 
 
 def exact_visits(run, steps):

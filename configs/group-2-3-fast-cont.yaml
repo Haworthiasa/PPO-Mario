@@ -1,0 +1,66 @@
+# Cấu hình nộp của màn 2-3 từ 29/11/2026, chặng 2 trên 2: submission/2-3.pt = runs/2-3/tuning/cont-gamma95-2.46m-seed1,
+# bước 2.457.600.
+#
+# Học chuyển giao từ checkpoint của chính nhóm (đề bài, Mục 3.4): nối tiếp checkpoint 1.843.200 của chặng 1
+# (configs/group-2-3-fast.yaml) thêm 614.400 bước. Giống từng khóa với runs/2-3/tuning/cont-gamma95-2.46m-seed1/config.yaml,
+# trừ run_dir. Khác chặng 1 đúng ba chỗ (docs/optimize-1-1.md, Mục 28):
+#   - gamma 0,9 -> 0,95, để mạng thấy hậu quả của một cú bấm sai 8–24 bước sau đó;
+#   - thưởng x, thời gian, chết và cờ nhân 0,5 = (1 − 0,95)/(1 − 0,9), để thang giá trị của critic giữ nguyên;
+#   - total_steps 1.843.200 -> 2.457.600 (lịch tốc độ học và entropy tính lại theo tổng mới từ bước 1.843.200).
+# Nối tiếp nạp trọng số, optimizer và bộ đếm bước của checkpoint; tốc độ học đi tiếp từ giá trị đã lưu dưới luật KL.
+# Chạy lại sau chặng 1:
+#   python -m mario_ppo.train_joint --config configs/group-2-3-fast-cont.yaml run_dir=runs/2-3/tuning/cont-gamma95-2.46m-seed1
+levels: ["2-3"]
+seed: 1
+device: cuda
+run_dir: null
+resume: runs/2-3/tuning/batch2048-restart-1.84m-seed1/checkpoints/step_001843200.pt
+torch_threads: 6
+checkpoint_every: 102_400
+eval_episodes: 0
+eval_max_steps: 3000
+video: false
+env:
+  actions: simple
+  frame_skip: 4
+  frame_stack: 4
+  size: 84
+  weights: [0.5, 0.5, 1.0, 0.0, 0.0]
+  noop_max: 30
+  normalize_reward: false
+  max_no_progress_steps: 200
+  flag_bonus: 1.0
+  failure_restart:
+    prob: 0.5
+    pool: 4
+    max_uses: 4
+    backup_every: 16
+    min_age: 6
+    max_age: 48
+    min_time: 100
+    spares: 3
+model: {}
+algo:
+  num_envs: 16
+  num_steps: 128
+  num_minibatches: 8
+  update_epochs: 10
+  total_steps: 2_457_600
+  lr: 1.5e-4
+  anneal_lr: true
+  adam_eps: 1.0e-5
+  gamma: 0.95
+  gae_lambda: 0.95
+  clip_coef: 0.15
+  clip_vloss: false
+  norm_adv: true
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.03
+  lr_control:
+    kl_target: 0.02
+    factor: 1.5
+    lr_min: 1.0e-5
+    lr_max: 8.0e-4
+  ent_coef_final: 0.001
