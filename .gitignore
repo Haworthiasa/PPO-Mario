@@ -28,3 +28,7 @@ legacy/
 
 # Bản HTML trung gian khi dựng báo cáo (docs/report/build.sh dựng lại từ report.md)
 docs/report/report.html
+
+# Bài báo LaTeX: tệp trung gian khi biên dịch và gói tải lên Overleaf (tạo lại được)
+docs/paper/build/
+docs/paper/*.zip

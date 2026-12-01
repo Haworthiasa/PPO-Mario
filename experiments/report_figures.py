@@ -26,13 +26,15 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 OUT = ROOT / "docs" / "report" / "figures"
+PAPER = ROOT / "docs" / "paper" / "figures"
 # Bảng màu phân loại mặc định (thứ tự cố định), chữ và lưới trung tính.
 C = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
 GRAY, INK, INK2, MUTED, GRID = "#a3a198", "#2b2a27", "#52514e", "#898781", "#e1e0d9"
 plt.rcParams.update({"font.size": 8, "font.family": "DejaVu Sans", "axes.spines.top": False,
                      "axes.spines.right": False, "axes.edgecolor": MUTED, "axes.labelcolor": INK2,
                      "xtick.color": MUTED, "ytick.color": MUTED, "axes.titlesize": 8.5, "axes.titlecolor": INK,
-                     "axes.titlelocation": "left", "legend.frameon": False, "svg.fonttype": "path"})
+                     "axes.titlelocation": "left", "legend.frameon": False, "svg.fonttype": "path",
+                     "pdf.fonttype": 42})
 
 
 def read(run):
@@ -126,7 +128,7 @@ DEATHS = [  # (màn, cờ, [(nhãn, tệp chấm 100 lượt seed 7, màu)])
 def fig_deaths():
     from level_map import fly_map
 
-    fig = plt.figure(figsize=(7.1, 4.5), dpi=150)
+    fig = plt.figure(figsize=(7.1, 3.8), dpi=150)
     n = len(DEATHS)
     h_map, h_dots, gap = 0.165, 0.105, 0.035
     left, width = 0.215, 0.775
@@ -366,16 +368,105 @@ def fig_pit_frames():
     save(fig, "pit-5-2")
 
 
+MULTI_ORDER = ["1-1", "4-1", "3-1", "3-2", "5-1", "5-2", "6-1", "1-4", "2-1"]
+
+
+def _deaths_old8(lv):
+    """x cuối của các lượt hỏng, lượt tám màn đầu, checkpoint cuối (100 lượt seed 7 + 100 lượt seed 11)."""
+    eps = sum((json.load(open(ROOT / f"{OLD8}/eval/step-009998336-100ep-seed{s}/deaths-{lv}/deaths.json",
+                              encoding="utf-8")) for s in (7, 11)), [])
+    return [e["x_pos"] for e in eps if e["cause"] != "flag"], len(eps), max(e["x_pos"] for e in eps)
+
+
+def _deaths_branch(lv):
+    """Như trên cho nhánh từ 4M. Tệp chấm chỉ ghi x cuối và tỉ lệ chạm cờ: lượt hỏng là các x nhỏ nhất."""
+    xs_all, dead = [], []
+    for s in (7, 11):
+        d = json.load(open(ROOT / f"{BRANCH}/eval/100-seed{s}_009998336_{lv}.json", encoding="utf-8"))
+        xs = sorted(d["x_pos"])
+        dead += xs[:len(xs) - round(d["flag_rate"] * len(xs))]
+        xs_all += xs
+    return dead, len(xs_all), max(xs_all)
+
+
+def fig_deaths_multi():
+    """Chỗ chết khi chấm (200 lượt) của mạng tám màn đầu (xám) và nhánh từ 4M (màu), mỗi màn một ô."""
+    from level_map import fly_map
+
+    fig = plt.figure(figsize=(7.1, 4.75), dpi=150)
+    ncol, nrow = 2, 5
+    cw, gap_x, left0 = 0.47, 0.045, 0.012
+    rh = 0.985 / nrow
+    h_title, h_map, h_dots = 0.032, 0.072, 0.072
+    cap = 7  # mỗi khoảng 48 điểm ảnh chồng tối đa 7 chấm, phần còn lại ghi số
+    for k, lv in enumerate(MULTI_ORDER):
+        r, cidx = divmod(k, ncol)
+        left = left0 + cidx * (cw + gap_x)
+        top = 0.995 - r * rh
+        nets = []
+        if lv != "1-4":
+            nets.append(("8 màn đầu", *_deaths_old8(lv), GRAY))
+        if lv != "2-1":
+            nets.append(("nhánh 4M", *_deaths_branch(lv), C[0]))
+        end = max(n[3] for n in nets) + 48
+        img, _, _ = fly_map(lv)
+        end = min(end, img.shape[1])
+        ax_m = fig.add_axes([left, top - h_title - h_map, cw, h_map])
+        ax_m.imshow(img[32:232, :end], aspect="auto", extent=(0, end, 0, 1), interpolation="nearest")
+        ax_m.set_xticks([])
+        ax_m.set_yticks([])
+        for s in ax_m.spines.values():
+            s.set_visible(False)
+        parts = [f"{lab} chết {len(dead)}/{n}" for lab, dead, n, _, _ in nets]
+        fig.text(left, top - 0.004, f"Màn {lv}", ha="left", va="top", fontsize=8.2, color=INK, fontweight="bold")
+        fig.text(left + cw, top - 0.0055, "  ·  ".join(parts), ha="right", va="top", fontsize=6.6, color=INK2)
+        ax_m.set_xlim(0, end)
+        ax_d = fig.add_axes([left, top - h_title - h_map - h_dots, cw, h_dots])
+        for row, (lab, dead, n, _, color) in enumerate(nets):
+            y0 = 1 if (len(nets) == 2 and row == 0) else 0
+            bins = {}
+            for x in dead:
+                bins[x // 48] = bins.get(x // 48, 0) + 1
+            for b, cnt in bins.items():
+                for j in range(min(cnt, cap)):
+                    ax_d.plot(b * 48 + 24, y0 + 0.13 * j - 0.3, "o", color=color, markersize=2.6,
+                              markeredgecolor="white", markeredgewidth=0.3)
+                if cnt > cap:
+                    ax_d.annotate(f"+{cnt - cap}", (b * 48 + 24, y0 + 0.13 * (cap - 1) - 0.3), xytext=(3, 0),
+                                  textcoords="offset points", fontsize=5.6, color=INK2, va="center")
+        ax_d.set_ylim(-0.45, 1.75)
+        ax_d.set_yticks([])
+        ax_d.set_xlim(0, end)
+        for s in ("left", "top", "right"):
+            ax_d.spines[s].set_visible(False)
+        ax_d.spines["bottom"].set_color(GRID)
+        ax_d.tick_params(length=0, labelsize=5.8, colors=MUTED, pad=1)
+        ax_d.set_xticks(range(1000, end, 1000))
+    # chú thích ở ô trống cuối
+    left = left0 + (cw + gap_x)
+    top = 0.995 - 4 * rh
+    for j, (lab, color) in enumerate([("lượt tám màn đầu, checkpoint 9.998.336 (hàng trên)", GRAY),
+                                      ("nhánh từ 4M (mạng 8/8), checkpoint 9.998.336 (hàng dưới)", C[0])]):
+        fig.text(left + 0.012, top - 0.03 - 0.03 * j, "●", color=color, fontsize=8, va="center")
+        fig.text(left + 0.035, top - 0.03 - 0.03 * j, lab, color=INK2, fontsize=6.8, va="center")
+    fig.text(left + 0.012, top - 0.12, "Mỗi chấm là một lượt hỏng ở x cuối của nó, gộp theo 48 điểm ảnh;\n"
+             "200 lượt mỗi màn (100 seed 7 + 100 seed 11). Trục: x trong màn.\n"
+             "1-4 chỉ có ở nhánh; 2-1 chỉ có ở lượt đầu.", color=MUTED, fontsize=6.3, va="top", linespacing=1.4)
+    save(fig, "deaths-multi")
+
+
 def save(fig, name):
     OUT.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT / f"{name}.svg")
     fig.savefig(OUT / f"{name}.png", dpi=110)
+    PAPER.mkdir(parents=True, exist_ok=True)  # bản vector cho bài báo LaTeX (docs/paper/)
+    fig.savefig(PAPER / f"{name}.pdf")
     plt.close(fig)
     print("đã ghi", OUT / f"{name}.svg")
 
 
 FIGS = {"curves": fig_curves, "deaths": fig_deaths, "runs-2-3": fig_runs_2_3, "multi-level": fig_multi_level,
-        "pit-5-2": fig_pit_frames}
+        "pit-5-2": fig_pit_frames, "deaths-multi": fig_deaths_multi}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or FIGS:
