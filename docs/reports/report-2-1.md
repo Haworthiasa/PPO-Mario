@@ -1,11 +1,12 @@
 # Báo cáo màn 2-1
 
-Cập nhật lần cuối: 27/11/2026, 03:20.
+Cập nhật lần cuối: 29/11/2026: thêm phép thử 1, Mục 2, 4 và 7. Lần trước: 27/11/2026, 03:20.
 - **Lượt 8 màn** đã kết thúc ở bước 9.998.336. 10 checkpoint của nó đã được chấm 100 lượt seed 7 trên 2-1, 2 checkpoint đã được chấm theo lệnh của đề, và checkpoint cuối được chấm thêm 100 lượt seed 11.
 - **Năm lượt thí nghiệm chỉ học 2-1** đều nối tiếp bước 6.303.744 và kết thúc ở bước 7.798.784. Mỗi lượt có 3 checkpoint được đo 100 lượt seed 7, cộng 100 lượt seed 11 ở checkpoint cuối:
   - `runs/2-1/wall-cut-2000`, `runs/2-1/wall-cut-200`;
   - `runs/2-1/wall-cut-2000-seed2`, `runs/2-1/wall-cut-200-seed2`;
   - `runs/2-1/gamma-0.97-cut-200`.
+- **Phép thử 1** (`runs/more-levels/probe1-gamma97`): một mạng 14 màn nối tiếp checkpoint cuối của lượt 8 màn, 1.505.280 bước, γ 0,97. Chỉ checkpoint cuối được chấm, 100 lượt seed 7 và 100 lượt seed 11.
 
 Quy ước: **bước** là bước tác tử. **Số chấm** là kết quả của `evaluate.py` (100 lượt seed 7 để ra quyết định, 20 lượt seed 2026 là đúng lệnh chấm của đề). **Số lúc huấn luyện** là tỉ lệ chạm cờ của 100 lượt huấn luyện gần nhất trong `progress.csv`; hai loại số có thể lệch nhau hơn 10 điểm. Cờ của 2-1 ở x = 3193; ngưỡng vượt màn là 0,8.
 
@@ -41,12 +42,14 @@ Mọi lượt dùng 8 môi trường × 512 bước và bộ hành động `simp
 | `runs/2-1/wall-cut-200-seed2` (seed 2) | 1 | 1.495.040 (như trên) | 2.529.943 | như trên | 4% |
 | `runs/2-1/wall-cut-2000-seed2` (seed 2) | 1 | 1.495.040 (như trên) | 2.529.943 | như trên | 32% |
 | `runs/2-1/gamma-0.97-cut-200` (γ = 0,97) | 1 | 1.495.040 (như trên) | 2.529.943 | như trên | 69% |
+| `runs/more-levels/probe1-gamma97` (phép thử 1; GPU, 14 × 256, γ 0,97, λ 0,95, thưởng × 0,3, entropy 0,01 → 0,001) | 14 | 1.505.280 (nối tiếp lượt 8 màn ở bước 9.998.336) | 136.511 thêm | luật KL, trần 4e-4 giảm về 0 | 20% |
 
 - Ở lượt 8 màn, mỗi màn chạy trên một môi trường tới bước 2.002.944, nên 2-1 nhận 1/8 số bước đó. Sau đó phần bước chia theo tỉ lệ hỏng lúc huấn luyện (sàn 6%, trần 30%, ghi trong `allocation.csv`): 2-1 nhận 22% số bước của chặng này (14% ở triệu bước thứ 3, 24% ở triệu bước thứ 7, 30% ở triệu bước thứ 10).
 - Bước riêng trên 2-1 = 1/8 của 2.002.944 bước đầu cộng dồn cột `steps_2-1` của `allocation.csv`.
 - Hai lượt `runs/2-1/wall-*` là một thí nghiệm có đối chứng: cùng nối tiếp checkpoint 6.303.744 của lượt 8 màn (lúc đó 2-1 đã có 1.034.903 bước riêng), cùng chỉ học 2-1 tới bước 7.798.784, khác nhau đúng khóa `env.max_no_progress_steps` (2000 so với 200). Cấu hình ở `configs/group-2-1-experiment.yaml`.
 - Ba lượt chạy đêm 26/11/2026 dùng cùng cấu hình đó, chỉ khác ở khóa ghi đè trên dòng lệnh: `seed=2` cho cặp lặp lại thí nghiệm cắt lượt, `algo.gamma=0.97` cho lượt γ. Lệnh nằm trong `experiments/run_wall_batch.sh`; thiết kế ghi trước khi chạy ở `docs/extension-directions.md`.
 - Lượt thử nối tiếp lấy mạng 2 màn (1-1 và 4-1) ở bước 2.904.064 rồi cho học 8 màn 1-1, 4-1, 2-1, 3-1, 3-2, 5-1, 6-1, 8-1, mỗi màn một môi trường, tốc độ học 1,4e-4. Nó bị dừng tay sau 372.736 bước; chỉ còn `progress.csv` và `summary.txt`, checkpoint đã xóa.
+- Phép thử 1 học chung 8 màn cũ và 6 màn mới (1-4, 2-3, 3-4, 6-2, 7-1, 8-1). Bước chia theo luật (8) với sàn 3%, trần 15% (`allocation.csv`); 2-1 nhận 9,1% số bước của lượt, nhiều nhất trong 8 màn cũ. Cấu hình `configs/group-more-levels-cont.yaml`; thiết kế ở `docs/more-levels.md`, Mục 4.
 
 ## 3. Đường cong học
 
@@ -125,6 +128,32 @@ Năm nhánh cùng nối tiếp bước 6.303.744 và chỉ học 2-1. Mỗi ô g
 ### Lượt thử nối tiếp (`runs/multi-level/restart-test`)
 
 Chưa chấm trên 2-1, và không chấm lại được vì checkpoint đã xóa. Số lúc huấn luyện ở cuối lượt (sau 46.592 bước riêng): chạm cờ 0%, x trung bình 1133.
+
+### Phép thử 1: một mạng 14 màn, γ 0,97 (`runs/more-levels/probe1-gamma97`, 29/11/2026)
+
+Nối tiếp checkpoint cuối của lượt 8 màn rồi học chung 14 màn trong 1.505.280 bước, với γ 0,97, λ 0,95, thưởng × 0,3. Chỉ checkpoint cuối được chấm. Thiết kế, dự đoán ghi trước và kết quả đủ ở `docs/more-levels.md`, Mục 4–6.
+
+| | Điểm xuất phát (lượt 8 màn, bước 9.998.336) | Phép thử 1, bước 11.503.616 (cuối) |
+|---|---|---|
+| Bước riêng trên 2-1 | 2.039.849 | 2.176.360 (thêm 136.511) |
+| Chạm cờ /100 (seed 7) | 2 | 34 |
+| Chạm cờ /100 (seed 11) | 5 | 45 |
+| Gộp 200 lượt | 7/200 | **79/200** |
+| x trung bình (seed 7) | 2790 | 2331 |
+| Chạm cờ lúc huấn luyện, cuối lượt | 2% | 20% (150 nghìn bước cuối của phép thử: 24%) |
+
+Đường học theo bước riêng trong phép thử ($q$ = x trung bình lúc học chia x của cờ, 3193; tính từ `episodes.csv`):
+
+| Bước riêng | 0–25k | 25–50k | 50–75k | 75–100k | 100–125k | 125–137k |
+|---|---|---|---|---|---|---|
+| $q$ / chạm cờ lúc học | 0,76 / 0,04 | 0,70 / 0,03 | 0,74 / 0,13 | 0,77 / 0,15 | 0,73 / 0,15 | 0,70 / 0,23 |
+
+- **Dự đoán ghi trước sai theo hướng tốt.** Dự đoán là chạm cờ lúc học ≤ 10% ở cuối phép thử; thật là 20%. Khi chấm, 2-1 đi từ 7/200 lên 79/200 sau 137 nghìn bước riêng, nhanh hơn nhánh `gamma-0.97-cut-200` ở trên (17/100 sau khoảng 500 nghìn bước riêng). Khác biệt có thể do điểm xuất phát (ở 10M, 75/100 lượt đã tới tường; ở 6,3M chỉ 11/100), do λ 0,95 và do học chung; phép thử không tách được ba thứ này.
+- **Bức tường bắt đầu qua được.** $q$ gần như không đổi, nhưng tỉ lệ qua tường tăng. Lúc học, tỉ lệ chết ở vùng 2816–3071 (chứa bức tường x ≈ 3026) giảm từ 0,94 xuống 0,61 (1/3 đầu → 1/3 cuối của phép thử; 61 lượt tới vùng ở 1/3 cuối); tích xác suất sống qua mọi vùng tăng 0,03 → 0,17. Khi chấm, 80/200 lượt tới x ≥ 3000 và 79 lượt trong số đó chạm cờ; chỉ 1 lượt dừng ở x 3000–3099 (điểm xuất phát: 73/100 lượt seed 7 đứng ở x = 3026 tới hết giờ).
+- **Đoạn đầu bị quên một phần.** Lúc học, vùng 1024–1279 (nhóm Goomba và Koopa ở Mục 5) chết nhiều hơn: 0,02 → 0,15. Khi chấm, lượt hỏng dồn ở x 900–999 (22/200) và x 2600–2699 (26/200, chỗ Koopa có cánh ở Mục 5). x trung bình vì vậy thấp hơn điểm xuất phát (2331 so với 2790): lượt hỏng giờ dừng trước tường chứ không đứng ở x = 3026.
+- **Quyết định: giữ 2-1.** Luật đọc chốt trước giữ 2-1 nếu nó lên nhanh hơn nhánh γ 0,97 cũ (ví dụ ≥ 20% chạm cờ lúc học ở cuối): đạt. Chi phí còn lại ước tính 0,45–0,95M bước riêng (kéo dài luật chết theo vùng: 0,6–1,1M kể từ khi đổi γ), rẻ thứ hai trong các màn có thể thêm, chỉ sau 1-4. Câu trả lời cho câu hỏi ban đầu (`docs/more-levels.md`, Mục 5): không nên thay 2-1; nó chậm vì γ 0,9 (giá trị của việc qua tường gần như không truyền về), không phải vì bản thân màn.
+- **Sửa 30/11/2026 theo trần 10M bước của nhóm.** Phép thử 1 nối tiếp checkpoint 9.998.336, nên tổng bước quá trần và nó chỉ là phép đo. Mạng kết quả phải tách nhánh sớm hơn. Ở điểm tách 2.002.944, 2-1 mới đi tới x 1340, nên chi phí của nó tính từ đó khoảng 1,5–2,5M bước riêng, ngang 7-1 và 2-3, đắt gấp hơn hai lần 1-4. Phát lại luật chia bước: 7 màn cũ cùng 1-4 thì được 8/8 màn; giữ thêm 2-1 thì được 9/9 chỉ khi 2-1 tốn khoảng 1,5M, còn kịch bản giữa chỉ được 7/9. Vì thế trong ngân sách 10M, phương án khuyên chạy **thay 2-1 bằng 1-4** (`docs/more-levels.md`, Mục 6). Kết luận "2-1 học được với γ 0,97" vẫn đúng.
+- Tệp ở `runs/more-levels/probe1-gamma97/eval/100-seed7_011503616_2-1.json` và `100-seed11_011503616_2-1.json`. Vị trí x khi chấm lấy từ hai tệp này; chưa chạy `death_look.py` nên chưa có lý do kết thúc.
 
 ## 5. Mario hỏng ở đâu
 
@@ -210,6 +239,7 @@ Không mạng nào chạm cờ ở 2-1 khi chưa học màn này; x xa nhất l�
 - Lượt thử nối tiếp (mạng đã học 1-1 và 4-1) đi xa hơn trên 2-1 ở cùng số bước riêng (x 1133 so với 814), nhưng chỉ chạy 46.592 bước riêng nên chưa biết khởi tạo như vậy có giúp chạm cờ không.
 - Một mạng chỉ học 2-1 từ đầu cần bao nhiêu bước để vượt ngưỡng: chưa có lượt nào như vậy. Hai lượt thí nghiệm chỉ học 2-1 nhưng nối tiếp mạng 8 màn, và sau 1,5 triệu bước riêng thêm vẫn chưa vượt ngưỡng (39/100 và 10/100).
 - Thí nghiệm cắt lượt và thí nghiệm γ đã có 2 seed huấn luyện, nhưng cả hai đều nối tiếp cùng một checkpoint 6.303.744. Chưa biết γ = 0,97 có giúp khi học 2-1 từ đầu, hay khi học cả 8 màn, hay không.
+- **Mạng nhiều màn với γ = 0,97: đã có một phép thử (29/11/2026).** Trong phép thử 1 (14 màn, Mục 4), 2-1 lên 79/200 sau 137 nghìn bước riêng. Mới có một seed, nối từ checkpoint 10M, và chưa tách được phần của γ, λ 0,95, điểm xuất phát và việc học chung. Chưa biết khi học chung 2-1 cần thêm bao nhiêu bước riêng để tới 0,8 (ước tính 0,45–0,95M).
 
 Các hướng mở rộng chung cho mọi màn ở `docs/extension-directions.md`.
 
@@ -223,3 +253,5 @@ Các hướng mở rộng chung cho mọi màn ở `docs/extension-directions.md
 | 24/11/2026 | Thêm phép kiểm đồng hồ và vị trí bức tường trên màn hình (chỉ đo): xác suất bấm "trái" đi theo việc màn hình cuộn, không theo đồng hồ; sửa Mục 7. |
 | 27/11/2026 | Thêm ba lượt của đợt chạy đêm 26/11/2026 (seed 2 cho thí nghiệm cắt lượt; γ = 0,97): bảng 5 nhánh × 4 lần chấm ở Mục 4, ba dòng ở Mục 1 và 2, vẽ lại hình đường cong, sửa Mục 7. |
 | 27/11/2026 | Thêm lượt γ = 0,97 seed 2 (lặp lại được kết quả seed 1) và phép đo độ quên trên bảy màn kia; sửa Mục 7. Hình đường cong chưa vẽ lại cho lượt này. |
+| 29/11/2026 | Thêm phép thử 1 (`runs/more-levels/probe1-gamma97`: một mạng 14 màn, γ 0,97, nối tiếp lượt 8 màn; 2-1 lên 79/200 từ 7/200, quyết định giữ 2-1): đầu báo cáo, Mục 2, Mục 4, Mục 7. Hình đường cong chưa vẽ lại cho lượt này. |
+| 30/11/2026 | Mục 4: sửa quyết định theo trần 10M bước của nhóm; trong ngân sách này thay 2-1 bằng 1-4. |

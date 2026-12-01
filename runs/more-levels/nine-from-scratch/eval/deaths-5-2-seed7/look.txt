@@ -1,0 +1,19 @@
+=== 5-2 với runs/more-levels/nine-from-scratch/checkpoints/step_009999360.pt: 100 lượt ===
+lý do: flag 62, enemy 21, pit 17
+x trung bình 2778
+  x   600-  699:   1  (enemy 1)
+  x   900-  999:   1  (enemy 1)
+  x  1000- 1099:   1  (pit 1)
+  x  1200- 1299:   1  (enemy 1)
+  x  1500- 1599:   1  (pit 1)
+  x  1800- 1899:   8  (enemy 8)
+  x  1900- 1999:   8  (enemy 8)
+  x  2000- 2099:   2  (pit 2)
+  x  2300- 2399:   6  (pit 6)
+  x  2400- 2499:   2  (pit 2)
+  x  2600- 2699:   1  (enemy 1)
+  x  2700- 2799:   1  (pit 1)
+  x  2900- 2999:   2  (pit 1, enemy 1)
+  x  3000- 3099:   3  (pit 3)
+deaths-x1800.png: các hàng từ trên xuống là lượt 86 (x 1893, enemy); 20 (x 1896, enemy); 52 (x 1896, enemy); 75 (x 1896, enemy); 0 (x 1898, enemy); 82 (x 1898, enemy)
+deaths-x1900.png: các hàng từ trên xuống là lượt 5 (x 1903, enemy); 24 (x 1962, enemy); 56 (x 1971, enemy); 15 (x 1972, enemy); 22 (x 1975, enemy); 63 (x 1984, enemy)

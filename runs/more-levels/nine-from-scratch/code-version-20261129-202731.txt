@@ -1,0 +1,43 @@
+c61f4e5e6e01e5efa4ff3b699a0ba4c38b569f00
+ M mario_ppo/train_joint.py
+?? configs/group-9-levels.yaml
+?? configs/group-more-levels-cont.yaml
+diff --git a/mario_ppo/train_joint.py b/mario_ppo/train_joint.py
+index ae25088..bf0c293 100644
+--- a/mario_ppo/train_joint.py
++++ b/mario_ppo/train_joint.py
+@@ -250,8 +250,8 @@ def train(cfg):
+ 
+     progress, evals = _CSV(run / "progress.csv"), _CSV(run / "evals.csv")
+     allocation = _CSV(run / "allocation.csv")
+-    # mẹo env.failure_restart (wrappers.FailureRestart): lượt bắt đầu lại không tính vào tỉ lệ chạm cờ; mọi lượt
+-    # (cả hai loại) ghi vào episodes.csv để đếm số lần tới từng vùng
++    # mẹo env.failure_restart (wrappers.FailureRestart): lượt bắt đầu lại không tính vào tỉ lệ chạm cờ. Mọi lượt
++    # (cả hai loại, và cả khi không bật mẹo) ghi vào episodes.csv để đếm số lần tới từng vùng của từng màn
+     restart_on = bool(env_cfg.get("failure_restart"))
+     if restart_on and alloc is not None:
+         raise ValueError("env.failure_restart chưa hỗ trợ cùng allocation")
+@@ -323,13 +323,16 @@ def train(cfg):
+                         played = (int(fin["world"][i]), int(fin["stage"][i]))
+                         if played != parse_level(level):  # tự kiểm tra: môi trường i phải chơi đúng màn đang ghi cho nó
+                             raise RuntimeError(f"môi trường {i} được ghi là màn {level} nhưng đang chơi {played}")
++                        # mọi lượt ghi vào episodes.csv (đếm số lần tới từng vùng của từng màn); x0 chỉ có khi bật
++                        # failure_restart, không bật thì mọi lượt bắt đầu ở đầu màn và x0 để trống
++                        is_restart = bool(fin["restart_episode"][i]) if restart_on else False
++                        episodes_log.write({"global_step": global_step + (t + 1) * N, "env": int(i), "level": level,
++                                            "restart": int(is_restart),
++                                            "x0": int(fin["episode_x0"][i]) if restart_on else "",
++                                            "x_end": int(fin["x_pos"][i]), "flag": int(bool(fin["flag_get"][i])),
++                                            "length": int(fin["episode"]["l"][i]),
++                                            "return": round(float(fin["episode"]["r"][i]), 3)})
+                         if restart_on:
+-                            is_restart = bool(fin["restart_episode"][i])
+-                            episodes_log.write({"global_step": global_step + (t + 1) * N, "env": int(i),
+-                                                "restart": int(is_restart), "x0": int(fin["episode_x0"][i]),
+-                                                "x_end": int(fin["x_pos"][i]), "flag": int(bool(fin["flag_get"][i])),
+-                                                "length": int(fin["episode"]["l"][i]),
+-                                                "return": round(float(fin["episode"]["r"][i]), 3)})
+                             restart_eps += is_restart
+                             start_eps += not is_restart
+                             if is_restart:  # tỉ lệ chạm cờ chỉ tính trên lượt từ đầu màn, như lúc chấm
+khóa thêm: resume=runs/more-levels/nine-from-scratch/checkpoints/step_001502208.pt stop_at_step=4000000

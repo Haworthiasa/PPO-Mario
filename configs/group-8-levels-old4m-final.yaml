@@ -1,0 +1,59 @@
+# Chặng cuối (8.003.584 → 9.998.336) của nhánh từ 4M (docs/more-levels.md, Mục 11.5): như group-8-levels-old4m.yaml, chỉ đổi sàn 0,04 → 0,06.
+# Nhánh 8 màn đi tiếp từ checkpoint 4.001.792 của lượt 8 màn cũ (runs/8-levels/from-scratch-10m), 2-1 thay bằng 1-4
+# (docs/more-levels.md, Mục 11; ghi trước khi chạy). Tổng bước trên đường: 4.001.792 của lượt cũ + 5.996.544 = 9.998.336.
+#   bash experiments/start_more_levels.sh old4m 5000000   # rồi 6500000, 8000000, end
+# Giống lượt cũ ở γ, λ, clip, tốc độ học, entropy và các mẹo; 16 × 256 trên GPU (cùng 4.096 mẫu mỗi lần cập nhật,
+# docs/optimize-1-1.md Mục 7: không làm hại); khối allocation chọn ở Mục 11.
+levels: ["1-1", "3-1", "3-2", "4-1", "5-1", "5-2", "6-1", "1-4"]
+seed: 1
+device: cuda
+run_dir: null
+resume: null
+torch_threads: 6
+checkpoint_every: 500_000
+eval_episodes: 0
+eval_max_steps: 3000
+video: false
+
+env:
+  actions: simple
+  frame_skip: 4
+  frame_stack: 4
+  size: 84
+  weights: [1.0, 1.0, 2.0, 0.0, 0.0]
+  noop_max: 30
+  normalize_reward: false
+  # ---- mẹo huấn luyện của nhóm (chỉ chạy khi eval_mode=False) ----
+  max_no_progress_steps: 200
+  flag_bonus: 2.0
+
+model: {}
+
+algo:
+  num_envs: 16
+  num_steps: 256
+  num_minibatches: 16
+  update_epochs: 10
+  total_steps: 9_998_336
+  lr: 2.0e-4
+  anneal_lr: true
+  adam_eps: 1e-5
+  gamma: 0.9
+  gae_lambda: 1.0
+  clip_coef: 0.15
+  clip_vloss: false
+  norm_adv: true
+  ent_coef: 0.01
+  ent_coef_final: 0.002
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.03
+
+# Chia bước (mục 5 ở đầu train_joint.py), chốt ở Mục 11.5: target 0,9 là đòn bẩy chính; sàn 0,04 (chỉ tốn 2,5% của
+# 5-2 so với 0,03, đổi lại màn ở sàn có nhiều lượt hơn cho bộ chia và phép kiểm); trần 0,30 (không chạm trên đường kỳ
+# vọng, chặn phí nếu một màn kẹt như 5-2 ở lượt từ đầu).
+allocation:
+  floor: 0.06
+  cap: 0.30
+  min_episodes: 20
+  target: 0.9

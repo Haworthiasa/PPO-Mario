@@ -140,6 +140,30 @@ def test_level_shares_follow_failure_rate_with_floor_and_cap():
         level_shares([1, 1, 1], 0.1, 0.3)  # ba màn, trần 0,3 mỗi màn: không đủ 1
 
 
+def test_allocation_weights_default_is_failure_rate_and_target_caps_mastered_levels():
+    from mario_ppo.train_joint import allocation_weights
+    # mặc định target 1,0: đúng tỉ lệ trượt; màn chưa đủ lượt nhận 1
+    np.testing.assert_allclose(allocation_weights([0.85, 0.2, 0.9], [100, 100, 5], 20), [0.15, 0.8, 1.0])
+    # target 0,9: màn đã chạm cờ ≥ 0,9 không còn trọng số (chỉ giữ sàn); màn chưa đủ lượt nhận target
+    np.testing.assert_allclose(allocation_weights([0.95, 0.85, 0.2, 0.5], [100, 100, 100, 3], 20, 0.9),
+                               [0.0, 0.05, 0.7, 0.9])
+    for bad in (0.0, 1.2):
+        with pytest.raises(ValueError):
+            allocation_weights([0.5], [100], 20, bad)
+    # focus: màn ngoài danh sách có trọng số 0 (chỉ còn sàn), kể cả khi chưa đủ lượt
+    np.testing.assert_allclose(allocation_weights([0.85, 0.2, 0.6, 0.5], [100, 100, 100, 3], 20, 0.9,
+                                                  [True, False, True, False]), [0.05, 0.0, 0.3, 0.0])
+    # focus + sàn + trần: màn thứ ba (trọng số 0,24) chạm trần 0,45, phần dư về màn thứ nhất (0,06); màn ngoài focus giữ sàn
+    from mario_ppo.train_joint import level_shares
+    w = allocation_weights([0.84, 0.39, 0.66, 0.45], [100] * 4, 20, 0.9, [True, False, True, False])
+    np.testing.assert_allclose(level_shares(w, 0.05, 0.45), [0.45, 0.05, 0.45, 0.05])
+    # chín màn như cuối chặng 4c (Mục 8.6), sàn 5%, trần 0,45, focus 3-1 và 5-2: 5-2 0,45, 3-1 0,20, bảy màn kia 0,05
+    flags = [0.90, 0.84, 0.90, 0.86, 0.45, 0.66, 0.84, 0.89, 0.39]
+    mask = [False, True, False, False, False, True, False, False, False]
+    np.testing.assert_allclose(level_shares(allocation_weights(flags, [100] * 9, 20, 0.9, mask), 0.05, 0.45),
+                               [0.05, 0.20, 0.05, 0.05, 0.05, 0.45, 0.05, 0.05, 0.05])
+
+
 def test_episode_probs_give_long_episodes_fewer_draws():
     from mario_ppo.train_joint import episode_probs
     # cùng phần bước, lượt của màn hai dài gấp ba: màn một phải được chọn gấp ba lần
@@ -192,6 +216,16 @@ def test_allocation_run_logs_the_split_and_keeps_progress_columns(tmp_path):
 
     with pytest.raises(ValueError):  # sàn 0,6 cho hai màn là quá 1: báo lỗi trước khi mở môi trường
         train_joint(_tiny_cfg(tmp_path, "bad-alloc", levels=["1-1", "4-1"], allocation={"floor": 0.6, "cap": 0.9}))
+    with pytest.raises(ValueError):  # target ngoài (0, 1]: báo lỗi trước khi mở môi trường
+        train_joint(_tiny_cfg(tmp_path, "bad-target", levels=["1-1", "4-1"],
+                              allocation={"floor": 0.1, "cap": 0.9, "target": 1.5}))
+    with pytest.raises(ValueError):  # focus có màn không thuộc levels: báo lỗi trước khi mở môi trường
+        train_joint(_tiny_cfg(tmp_path, "bad-focus", levels=["1-1", "4-1"],
+                              allocation={"floor": 0.1, "cap": 0.9, "focus": ["5-2"]}))
+    # target 1,0 (ghi rõ) cho đúng các con số của cấu hình không có target
+    same = train_joint(_tiny_cfg(tmp_path, "alloc-target-1", levels=["1-1", "4-1"],
+                                 allocation={"floor": 0.1, "cap": 0.9, "min_episodes": 1, "target": 1.0}))
+    assert _rows(same, "allocation.csv") == rows
 
 
 def test_kl_controlled_lr_follows_the_band_rule():

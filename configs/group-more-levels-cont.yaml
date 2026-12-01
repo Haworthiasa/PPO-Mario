@@ -1,0 +1,74 @@
+# Phép thử 1 của hướng "một mạng, nhiều màn nhất có thể" (docs/more-levels.md, Mục 4). Nối tiếp mạng 8 màn của chính nhóm
+# (đề bài, Mục 3.4: học chuyển giao từ checkpoint của nhóm), học 14 màn: 8 màn cũ và 6 màn mới, với γ 0,97.
+# Chạy (GPU, trong WSL):
+#   bash experiments/start_more_levels.sh probe1
+# Tương đương:
+#   python -m mario_ppo.train_joint --config configs/group-more-levels-cont.yaml run_dir=runs/more-levels/probe1-gamma97
+#
+# Vì nối tiếp ở bước 9.998.336, bộ đếm bước bắt đầu từ đó; lịch tốc độ học và lịch entropy tính theo bước / total_steps,
+# nên hai giá trị dưới đây được chọn để giá trị THẬT trong phép thử là:
+#   trần tốc độ học: lr_max · (1 − bước/total_steps) = 4,0e-4 ở đầu phép thử, giảm tuyến tính về 0 ở cuối;
+#   hệ số entropy: ent_coef + (ent_coef_final − ent_coef) · bước/total_steps = 0,0100 ở đầu, giảm về 0,001 ở cuối.
+# (bước đầu / total_steps = 9.998.336 / 11.503.616 = 0,869146.)
+levels: ["1-1", "2-1", "3-1", "3-2", "4-1", "5-1", "5-2", "6-1", "1-4", "2-3", "3-4", "6-2", "7-1", "8-1"]
+seed: 1
+device: cuda
+run_dir: null
+resume: runs/8-levels/from-scratch-10m/checkpoints/step_009998336.pt
+torch_threads: 6
+# 140 lần cập nhật: checkpoint ở 10.035.200, 10.536.960, 11.038.720 và checkpoint cuối 11.503.616
+checkpoint_every: 501_760
+eval_episodes: 0
+eval_max_steps: 3000
+video: false
+
+env:
+  actions: simple
+  frame_skip: 4
+  frame_stack: 4
+  size: 84
+  # γ 0,97: thưởng nhân (1 − 0,97)/(1 − 0,9) = 0,3 để thang giá trị giữ như mạng đã học với γ 0,9 (như 2-3, Mục 28)
+  weights: [0.3, 0.3, 0.6, 0.0, 0.0]
+  noop_max: 30
+  normalize_reward: false
+  # ---- mẹo huấn luyện của nhóm (chỉ chạy khi eval_mode=False) ----
+  max_no_progress_steps: 200
+  flag_bonus: 0.6
+
+model: {}
+
+algo:
+  # 14 môi trường (mỗi màn một môi trường lúc đầu, rồi đổi màn theo `allocation`) × 256 bước = 3.584 mẫu mỗi lần cập nhật
+  num_envs: 14
+  num_steps: 256
+  num_minibatches: 14
+  update_epochs: 10
+  # 420 lần cập nhật × 3.584 = 1.505.280 bước của phép thử
+  total_steps: 11_503_616
+  lr: 1.0e-5
+  anneal_lr: true
+  adam_eps: 1e-5
+  gamma: 0.97
+  # γλ = 0,9215, gần 0,9 · 1,0 của mạng 8 màn: tầm nhìn của lợi thế (và độ nhiễu của nó) giữ gần như cũ,
+  # còn tầm nhìn của critic dài ra (1/(1 − 0,97) ≈ 33 bước so với 10)
+  gae_lambda: 0.95
+  clip_coef: 0.15
+  clip_vloss: false
+  norm_adv: true
+  ent_coef: 0.0698
+  ent_coef_final: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.03
+  lr_control:
+    kl_target: 0.02
+    factor: 1.5
+    lr_min: 1.0e-5
+    lr_max: 3.06e-3
+
+# Phần bước của màn i = 0,03 + (1 − 14 · 0,03) · trượt_i / Σ trượt, trần 0,15 (train_joint.py, mục 5).
+# Lúc đầu: mỗi màn mới và 2-1 khoảng 10%, 5-2 khoảng 5%, sáu màn đã thạo khoảng 3,3%.
+allocation:
+  floor: 0.03
+  cap: 0.15
+  min_episodes: 20

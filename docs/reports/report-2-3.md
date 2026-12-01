@@ -1,6 +1,6 @@
 # Báo cáo màn 2-3
 
-Cập nhật lần cuối: 29/11/2026, 16:40. **Bản nộp 2-3 đổi ngày 29/11/2026** sang mạng γ 0,95 nối tiếp, 2.457.600 bước (`runs/2-3/tuning/cont-gamma95-2.46m-seed1`); lệnh chấm của đề cho 19/20 (`submission/ket-qua-2-3.json`). Trong báo cáo, "bản nộp" không kèm chữ "mới" là mạng 3M nộp trước ngày đó (`runs/2-3/from-scratch-3m`, bước 2.801.664).
+Cập nhật lần cuối: 29/11/2026: thêm phép thử 1 (một mạng 14 màn có học 2-3, `runs/more-levels/probe1-gamma97`), Mục 1, 2, 4 và 7. Lần trước: 29/11/2026, 16:40. **Bản nộp 2-3 đổi ngày 29/11/2026** sang mạng γ 0,95 nối tiếp, 2.457.600 bước (`runs/2-3/tuning/cont-gamma95-2.46m-seed1`); lệnh chấm của đề cho 19/20 (`submission/ket-qua-2-3.json`). Trong báo cáo, "bản nộp" không kèm chữ "mới" là mạng 3M nộp trước ngày đó (`runs/2-3/from-scratch-3m`, bước 2.801.664).
 
 Màn 2-3 có mười hai lượt một màn:
 - hai lượt cũ;
@@ -12,7 +12,7 @@ Màn 2-3 có mười hai lượt một màn:
 - hai lượt nối tiếp từ checkpoint 1,84M của lượt C dài, thêm 614.400 bước: γ 0,95 (`runs/2-3/tuning/cont-gamma95-2.46m-seed1`, **bản nộp mới**) và đối chứng γ 0,9 (`runs/2-3/tuning/cont-control-2.46m-seed1`);
 - ba lượt nối tiếp khác: γ 0,95 từ checkpoint 1,23M của lượt C, tổng 1,84M; γ 0,95 tổng 2,15M; γ 0,97 tổng 2,46M.
 
-Lượt 8 màn không huấn luyện màn này.
+Lượt 8 màn không huấn luyện màn này. Phép thử 1 (`runs/more-levels/probe1-gamma97`) là mạng nhiều màn đầu tiên học 2-3: một mạng 14 màn nối tiếp lượt 8 màn, 154.006 bước riêng trên 2-3; chỉ checkpoint cuối được chấm.
 
 Quy ước: **bước** là bước tác tử. **Số chấm** là kết quả của `evaluate.py` (100 lượt seed 7 để ra quyết định, 20 lượt seed 2026 là đúng lệnh chấm của đề). **Số lúc huấn luyện** là tỉ lệ chạm cờ của 100 lượt huấn luyện gần nhất trong `progress.csv`; hai loại số có thể lệch nhau hơn 10 điểm. Cờ của 2-3 ở x = 3593; ngưỡng vượt màn là 0,8.
 
@@ -33,7 +33,7 @@ Quy ước: **bước** là bước tác tử. **Số chấm** là kết quả c
 | Chỉ học 2-3, 1,2 triệu bước, cấu hình tối ưu ở 1-1 | `runs/2-3/tuning/best-seed1`, bước 1.228.800 | 67/100 | 66/100 | chưa chấm | – |
 | Chỉ học 2-3, 1,2 triệu bước | `runs/2-3/from-scratch`, bước 1.200.128 | 55/100 | chưa chấm | 9/20 | – |
 
-Bản nộp cũ vượt ngưỡng, nhưng sát ngưỡng hơn 1-1 và 4-1: gộp hai seed là 173/200. **Lượt C dài 1,84M bước là lượt đầu tiên dưới 3M bước vượt ngưỡng.** Chấm 20 lượt với 10 seed, nó ngang bản nộp (85,0% so với 86,0%) với 61% số bước (`docs/optimize-1-1.md`, Mục 24.7). Làm chính sách sắc hơn (hệ số entropy xuống −0,004) không tăng Y (0,83 so với 0,835): chỗ chết dồn từ đầu màn và đoạn cá sang vùng 2304–2592 (Mục 25.5). **Nối thêm 614.400 bước với γ 0,95 cho Y 0,875; nối thêm cùng số bước với γ 0,9 chỉ được 0,845** (`docs/optimize-1-1.md`, Mục 28). **Chấm 20 lượt × 10 seed, mạng γ 0,95 được 179/200 (89,5%), 10/10 seed ≥ 16, seed 2026 được 19/20: cao nhất của 2-3, với 82% số bước của bản nộp cũ** (Mục 28.6). Mạng này thay bản nộp ngày 29/11/2026; chạy lại lệnh chấm của đề trên `submission/2-3.pt` cho đúng 19/20 như lần chấm trước, cùng từng vị trí x. Cấu hình: `configs/group-2-3-fast.yaml` (chặng 1) và `configs/group-2-3-fast-cont.yaml` (chặng 2). Chưa có mạng nhiều màn nào học 2-3.
+Bản nộp cũ vượt ngưỡng, nhưng sát ngưỡng hơn 1-1 và 4-1: gộp hai seed là 173/200. **Lượt C dài 1,84M bước là lượt đầu tiên dưới 3M bước vượt ngưỡng.** Chấm 20 lượt với 10 seed, nó ngang bản nộp (85,0% so với 86,0%) với 61% số bước (`docs/optimize-1-1.md`, Mục 24.7). Làm chính sách sắc hơn (hệ số entropy xuống −0,004) không tăng Y (0,83 so với 0,835): chỗ chết dồn từ đầu màn và đoạn cá sang vùng 2304–2592 (Mục 25.5). **Nối thêm 614.400 bước với γ 0,95 cho Y 0,875; nối thêm cùng số bước với γ 0,9 chỉ được 0,845** (`docs/optimize-1-1.md`, Mục 28). **Chấm 20 lượt × 10 seed, mạng γ 0,95 được 179/200 (89,5%), 10/10 seed ≥ 16, seed 2026 được 19/20: cao nhất của 2-3, với 82% số bước của bản nộp cũ** (Mục 28.6). Mạng này thay bản nộp ngày 29/11/2026; chạy lại lệnh chấm của đề trên `submission/2-3.pt` cho đúng 19/20 như lần chấm trước, cùng từng vị trí x. Cấu hình: `configs/group-2-3-fast.yaml` (chặng 1) và `configs/group-2-3-fast-cont.yaml` (chặng 2). Chưa có mạng nhiều màn nào học 2-3 tới ngưỡng: mạng 14 màn của phép thử 1 mới có 154.006 bước riêng trên 2-3 và được 0/200 (Mục 4).
 
 ## 2. Các lượt chạy có huấn luyện 2-3
 
@@ -50,11 +50,13 @@ Mọi lượt đều dùng seed 1, γ = 0,9, bộ hành động `simple`. Hai l�
 | `runs/2-3/tuning/batch2048-restart-1.84m-sharp-seed1` (lượt C dài, chính sách sắc, 29/11) | 1 | 1.843.200 | 1.843.200 | như lượt C dài, nhưng hệ số entropy 0,01 → −0,004 (qua 0 ở 71% số bước) | 81% ở 10% bước cuối; entropy cuối 0,19 (lượt C dài: 0,30) |
 | `runs/2-3/tuning/cont-gamma95-2.46m-seed1` (nối từ lượt C dài, 29/11) | 1 | 2.457.600 (1.843.200 + 614.400) | 2.457.600 | như lượt C dài, nhưng γ 0,95 và thưởng × 0,5 ở phần nối; lịch trần tốc độ học và entropy tính theo tổng 2.457.600 | 89% ở 10% bước cuối |
 | `runs/2-3/tuning/cont-control-2.46m-seed1` (nối từ lượt C dài, đối chứng, 29/11) | 1 | 2.457.600 (1.843.200 + 614.400) | 2.457.600 | như lượt C dài, chỉ học thêm | 85% ở 10% bước cuối |
+| `runs/more-levels/probe1-gamma97` (phép thử 1, 29/11; GPU, 14 × 256, γ 0,97, λ 0,95, thưởng × 0,3, entropy 0,01 → 0,001) | 14 | 1.505.280 (nối tiếp lượt 8 màn ở bước 9.998.336) | 154.006 | luật KL (mục tiêu 0,02), trần 4e-4 giảm về 0 | 0% |
 
 - Lượt mới dùng `configs/group-2-3-tuning.yaml` cộng các khóa ghi đè của cấu hình `c1-e0-f1-g0` (ghi trong `runs/transfer/batch.log` và `config.yaml` của lượt). Lý do chọn cấu hình và dự đoán ghi trước ở `docs/optimize-1-1.md`, Mục 9.5; kết quả ở Mục 14.
 
 - Hai tệp `config.yaml` chỉ khác `total_steps` (1.200.000 và 3.000.000) và `run_dir`. Lịch tốc độ học và lịch hệ số entropy (0,01 giảm về 0,002) đều tính theo `total_steps`, nên ở lượt 3 triệu bước cả hai lịch giảm chậm hơn.
 - Cấu hình giống lượt 4-1 học từ đầu (`configs/group-4-1.yaml`), chỉ khác màn.
+- Phép thử 1 học chung 8 màn của lượt 8 màn và 6 màn mới (1-4, 2-3, 3-4, 6-2, 7-1, 8-1). Bước chia theo luật (8) với sàn 3%, trần 15% (`allocation.csv`); 2-3 nhận 10,2% số bước của lượt. Lượt này không bật `env.failure_restart`. Cấu hình `configs/group-more-levels-cont.yaml`; thiết kế ở `docs/more-levels.md`, Mục 4.
 
 ## 3. Đường cong học
 
@@ -206,6 +208,31 @@ Cả hai nạp mạng, optimizer và bộ đếm bước từ checkpoint 1.843.2
 - **Nối ngắn hơn hoặc γ cao hơn đều kém hơn:** nối 307.200 bước với γ 0,95 (tổng 2,15M) được Y 0,855; nối 614.400 bước với γ 0,97 (thưởng × 0,3) được 0,845, ngang đối chứng.
 - **Chuyển γ sớm hơn không giúp:** nối 614.400 bước với γ 0,95 từ checkpoint 1,23M của lượt C (`runs/2-3/tuning/cont-gamma95-from1.23m-1.84m-seed1`, tổng 1,84M) chỉ đạt Y 0,84, ngang lượt C 1,84M. Chết ở vùng 2592–3136 tăng lên 12/200, phần lớn ở x 2907–2922.
 
+### Phép thử 1: 2-3 trong một mạng 14 màn, γ 0,97 (`runs/more-levels/probe1-gamma97`, 29/11)
+
+2-3 được đưa vào phép thử chủ yếu để đo độ lệch của luật đoán chi phí $q_{150}$ ở màn có vùng α < 1 (`docs/more-levels.md`, Mục 2 và 4). Chỉ checkpoint cuối được chấm; kết quả đủ ở Mục 5–6 của tài liệu đó.
+
+| | Mạng 8 màn, bước 9.998.336 (chưa học 2-3; 20 lượt seed 2026) | Phép thử 1, bước 11.503.616 (cuối; 100 lượt seed 7 + 100 lượt seed 11) |
+|---|---|---|
+| Bước riêng trên 2-3 | 0 | 154.006 |
+| Chạm cờ | 0/20 | 0/200 |
+| x trung bình | 259 | 1958 (seed 7: 1944, seed 11: 1971) |
+| x xa nhất | 1081 | 2884 |
+| Chạm cờ lúc huấn luyện, cuối lượt | – | 0% |
+
+Đường học theo bước riêng ($q$ = x trung bình lúc học chia 3593; tính từ `episodes.csv`):
+
+| Bước riêng | 0–25k | 25–50k | 50–75k | 75–100k | 100–125k | 125–150k |
+|---|---|---|---|---|---|---|
+| $q$ / chạm cờ lúc học | 0,25 / 0 | 0,36 / 0 | 0,42 / 0 | 0,46 / 0 | 0,50 / 0 | 0,54 / 0 |
+
+- **Luật $q_{150}$ thấp hơn chi phí thật 3,6 lần.** $q_{150}$ = 0,52 (dự đoán ghi trước 0,35–0,50), nên luật $\ln c = 15{,}30 - 3{,}96\,q_{150}$ đoán 0,56M bước riêng. Chi phí thật của 2-3 khi học một màn là khoảng 2M, nên hệ số sửa $c_{\text{thật}}/c_{\text{luật}}$ = 2,0/0,56 = 3,57, lớn hơn mức khoảng 2 đã đoán. Đây là chỗ mù (b) của luật: ở vùng α < 1, mỗi lần tới vùng dạy được ít.
+- Hệ số 3,57 được dùng để đoán chi phí các màn mới khác. Nhân một hệ số đo ở 2-3 cho mọi màn là bi quan, nên `docs/more-levels.md` (Mục 5) dùng thêm cách kéo dài luật chết theo vùng.
+- **Vùng chết lúc học** (1/3 đầu → 1/3 cuối của phép thử; trong ngoặc là số lượt tới vùng ở 1/3 cuối): 2304–2559: 0,80 → 0,59 (96); 2560–2815: 1,00 → 0,67 (39). Tích xác suất sống qua mọi vùng là 0 ở cả hai đoạn. Vùng 2304–2559 trùng phần lớn vùng hố lên bục cao (2304–2592) ở Mục 5.
+- **So với các lượt một màn ở cùng số bước riêng (chỉ là quan sát).** x trung bình khi chấm là 1958 sau 154 nghìn bước riêng, nằm giữa các lượt một màn ở 102k (1263–1910) và ở 205k (1923–2183). Các lượt khác nhau ở nhiều thứ cùng lúc (γ, số màn, khởi tạo từ mạng 8 màn), nên chưa nói được học chung nhanh hơn hay chậm hơn.
+- **Quyết định.** 2-3 thuộc nhóm chi phí trung bình (khoảng 2M, đã có cấu hình một màn tốt) Với trần 10M bước của nhóm (`docs/more-levels.md`, Mục 6, sửa 30/11/2026), lượt tiếp tách nhánh từ bước 2.002.944 của lượt 8 màn và chỉ còn khoảng 8M bước, vừa đủ cho 7 màn cũ và 1-4. 2-3 không nằm trong phương án khuyên chạy.
+- Tệp ở `runs/more-levels/probe1-gamma97/eval/100-seed7_011503616_2-3.json` và `100-seed11_011503616_2-3.json`.
+
 ## 5. Mario hỏng ở đâu
 
 ### Các lượt ở checkpoint cuối, theo vùng (chết / số lượt tới được)
@@ -293,7 +320,7 @@ Các cột trừ cột đầu đều gộp 200 lượt seed 7 + 11.
 
 - Đạp trúng cá có phải là nguyên nhân làm rơi hố ở x = 1989 hay chỉ đi cùng nhau.
 - Cho một phần môi trường huấn luyện bắt đầu ngay trước x≈1800 đã làm (lượt C, bắt đầu lại từ chỗ hỏng). Hạ `ent_coef_final` xuống −0,004 cũng đã thử (lượt C 1,84M sắc): không tăng Y.
-- Học 2-3 cùng các màn khác trong một mạng thì nhanh hơn hay chậm hơn tính theo bước riêng (ở 1-1 và 4-1 đã có số; ở 2-3 chưa có lượt nào).
+- Học 2-3 cùng các màn khác trong một mạng thì nhanh hơn hay chậm hơn tính theo bước riêng (ở 1-1 và 4-1 đã có số; ở 2-3 mới có phép thử 1, Mục 4: 154 nghìn bước riêng, chưa đủ để so).
 - Vì sao hai mạng nhiều màn dừng ở x = 146 trên 2-3 trong khi hai mạng một màn đi qua được chỗ đó.
 - Mọi kết quả mới có một seed huấn luyện.
 - Vì sao cấu hình mới không làm 2-3 nhanh hơn dù làm 1-1 và 4-1 nhanh hơn rõ (`docs/optimize-1-1.md`, Mục 14 và 22). Ở bốn vùng khó, mỗi lần Mario tới vùng dạy được ít hơn ở 1-1 (α ≈ 0,7 so với 1,2–1,6).
@@ -318,3 +345,5 @@ Các hướng mở rộng chung cho mọi màn ở `docs/extension-directions.md
 | 29/11/2026 | Thêm hai lượt nối tiếp từ lượt C dài: γ 0,95 `runs/2-3/tuning/cont-gamma95-2.46m-seed1` (Y 0,875) và đối chứng γ 0,9 `runs/2-3/tuning/cont-control-2.46m-seed1` (Y 0,845): Mục 1, 2, 4. |
 | 29/11/2026 | Chấm 10 seed mạng γ 0,95 (179/200, seed 2026: 19/20). Thêm ba lượt nối: γ 0,95 từ 1,23M tổng 1,84M (Y 0,84), γ 0,95 tổng 2,15M (Y 0,855), γ 0,97 tổng 2,46M (Y 0,845): Mục 1, 4. |
 | 29/11/2026 | Thay bản nộp 2-3 bằng mạng γ 0,95, bước 2.457.600 (lệnh chấm của đề: 19/20); thêm `configs/group-2-3-fast.yaml` và `configs/group-2-3-fast-cont.yaml`: đầu báo cáo, Mục 1. |
+| 29/11/2026 | Thêm phép thử 1 (`runs/more-levels/probe1-gamma97`: một mạng 14 màn, γ 0,97, nối tiếp lượt 8 màn; 2-3 được 0/200 sau 154.006 bước riêng; luật $q_{150}$ đoán 0,56M so với khoảng 2M thật, hệ số sửa 3,57): đầu báo cáo, Mục 1, 2, 4, 7. |
+| 30/11/2026 | Sửa quyết định ở Mục 4 theo trần 10M bước của nhóm (phép thử 1 quá trần, chỉ là phép đo). |

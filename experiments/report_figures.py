@@ -208,6 +208,164 @@ def fig_runs_2_3():
     save(fig, "runs-2-3")
 
 
+# ---------------------------------------------------------------------------------------------------------------
+OLD8 = "runs/8-levels/from-scratch-10m"
+NINE = "runs/more-levels/nine-from-scratch"
+SCRATCH8 = "runs/more-levels/eight-from-scratch"
+BRANCH = "runs/more-levels/eight-from-old-4m"
+ML_LEVELS = ["1-1", "3-1", "3-2", "4-1", "5-1", "5-2", "6-1", "1-4", "2-1", "7-1"]
+
+
+def _rate_eval(path):
+    return json.load(open(ROOT / path, encoding="utf-8"))["flag_rate"]
+
+
+def _rate_deaths(path):
+    eps = json.load(open(ROOT / path, encoding="utf-8"))
+    return sum(e["cause"] == "flag" for e in eps) / len(eps)
+
+
+def _final_rates():
+    """Chạm cờ khi chấm (100 lượt seed 7 + 100 lượt seed 11) ở checkpoint cuối của ba mạng nhiều màn."""
+    old = {lv: np.mean([_rate_deaths(f"{OLD8}/eval/step-009998336-100ep-seed{s}/deaths-{lv}/deaths.json")
+                        for s in (7, 11)]) for lv in ["1-1", "2-1", "3-1", "3-2", "4-1", "5-1", "5-2", "6-1"]}
+    nine = {lv: np.mean([_rate_eval(f"{NINE}/eval/100-seed{s}_009999360_{lv}.json") for s in (7, 11)])
+            for lv in ["1-1", "3-1", "3-2", "4-1", "5-1", "5-2", "6-1", "1-4", "7-1"]}
+    branch = {lv: np.mean([_rate_eval(f"{BRANCH}/eval/100-seed{s}_009998336_{lv}.json") for s in (7, 11)])
+              for lv in ["1-1", "3-1", "3-2", "4-1", "5-1", "5-2", "6-1", "1-4"]}
+    return old, nine, branch
+
+
+def _pit_pass(xs, flags):
+    """Hố sau đám bọ đen của 5-2 (x 2.336–2.495): (số lượt qua, số lượt tới)."""
+    reach = [(x, f) for x, f in zip(xs, flags) if f or x >= 2336]
+    passed = [1 for x, f in reach if f or x >= 2496]
+    return len(passed), len(reach)
+
+
+def _pit_profile(path):
+    eps = json.load(open(ROOT / path, encoding="utf-8"))["episodes"]
+    return _pit_pass([e["x_end"] for e in eps], [e["flag"] for e in eps])
+
+
+def fig_multi_level():
+    old, nine, branch = _final_rates()
+    fig = plt.figure(figsize=(7.1, 2.55), dpi=150)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.05, 0.95, 1.35], wspace=0.42)
+
+    # (a) chấm cuối theo màn của ba mạng
+    a = fig.add_subplot(gs[0])
+    nets = [("8 màn đầu (6/8)", old, GRAY, "o"), ("9 màn (6/9)", nine, C[3], "s"),
+            ("nhánh từ 4M (8/8)", branch, C[0], "D")]
+    for i, lv in enumerate(ML_LEVELS):
+        y = len(ML_LEVELS) - 1 - i
+        a.axhline(y, color=GRID, linewidth=0.5, zorder=0)
+        for label, rates, color, m in nets:
+            if lv in rates:
+                a.plot(rates[lv], y, m, color=color, markersize=4.6 if m != "D" else 4.2, markeredgecolor="white",
+                       markeredgewidth=0.5, zorder=3 if m == "D" else 2, label=label if i == 0 else None)
+    a.axvline(0.8, color=MUTED, linewidth=0.8, linestyle=(0, (3, 2)))
+    a.set_yticks(range(len(ML_LEVELS)))
+    a.set_yticklabels(ML_LEVELS[::-1], fontsize=7, color=INK2)
+    a.set_xlim(0, 1.02)
+    a.set_xticks([0, 0.4, 0.8, 1.0])
+    a.xaxis.set_major_formatter(lambda v, _: f"{v:.1f}".replace(".", ","))
+    a.set_title("(a) Chạm cờ khi chấm, 200 lượt")
+    a.tick_params(length=0)
+    a.spines["left"].set_visible(False)
+    a.legend(loc="upper left", fontsize=6.2, handletextpad=0.2, borderaxespad=0.1, labelspacing=0.25)
+
+    # (b) lần đầu gặp hố 5-2 quyết định: tỉ lệ qua hố ở các checkpoint (50 lượt seed 7, cách lấy mẫu như evaluate.py)
+    b = fig.add_subplot(gs[1])
+    steps = [("002002944", 2.0), ("003002368", 3.0), ("004001792", 4.0)]
+    series = [("8 màn đầu", OLD8, GRAY), ("8 màn từ đầu (bỏ dở)", SCRATCH8, C[7])]
+    for label, run, color in series:
+        xs, ys, ns = [], [], []
+        for tag, m in steps:
+            p, n = _pit_profile(f"{run}/eval/profile-early/5-2-{tag}-seed7.json")
+            if n >= 5:
+                xs.append(m), ys.append(p / n), ns.append(n)
+        p, n = _pit_profile(f"{run}/eval/profile-6m5/5-2-seed7.json")
+        xs.append(6.5), ys.append(p / n), ns.append(n)
+        if run == OLD8:  # checkpoint cuối của lượt 8 màn đầu: 100 lượt seed 7 + 100 lượt seed 11
+            eps = sum((json.load(open(ROOT / f"{OLD8}/eval/step-009998336-100ep-seed{s}/deaths-5-2/deaths.json",
+                                      encoding="utf-8")) for s in (7, 11)), [])
+            p, n = _pit_pass([e["x_pos"] for e in eps], [e["cause"] == "flag" for e in eps])
+            xs.append(10.0), ys.append(p / n), ns.append(n)
+        b.plot(xs, ys, "-o", color=color, linewidth=1.2, markersize=3.6, markeredgecolor="white",
+               markeredgewidth=0.5, label=label)
+    br = [json.load(open(ROOT / f"{BRANCH}/eval/100-seed{s}_009998336_5-2.json", encoding="utf-8"))["x_pos"]
+          for s in (7, 11)]
+    xs_b = br[0] + br[1]
+    p, n = _pit_pass(xs_b, [x >= 3193 for x in xs_b])
+    b.plot([10.0], [p / n], "D", color=C[0], markersize=4.6, markeredgecolor="white", markeredgewidth=0.5,
+           label="nhánh từ 4M, cuối")
+    b.annotate("nhánh tách ở 4M", (4.0, 0.94), xytext=(4.5, 0.77), fontsize=6.2, color=C[0],
+               arrowprops=dict(arrowstyle="-", color=C[0], linewidth=0.6))
+    b.set_ylim(-0.04, 1.06)
+    b.set_xlim(1.5, 10.5)
+    b.set_xticks([2, 4, 6.5, 10])
+    b.xaxis.set_major_formatter(lambda v, _: f"{v:g}".replace(".", ",") + "M")
+    b.yaxis.set_major_formatter(lambda v, _: f"{v:.0%}")
+    b.set_title("(b) 5-2: tỉ lệ qua hố sau bọ đen")
+    style(b)
+    b.legend(loc="center right", fontsize=6.0, handlelength=1.2, borderaxespad=0.1, labelspacing=0.25)
+
+    # (c) nhánh từ 4M lúc học: các màn khó, so với lượt 8 màn đầu ở cùng bước tổng
+    c = fig.add_subplot(gs[2])
+    rb, ro = read(BRANCH), read(OLD8)
+    for k, (lv, color) in enumerate([("3-1", C[1]), ("5-1", C[2]), ("5-2", C[0]), ("1-4", C[4])]):
+        for rows, ls, lw, lab in [(ro, (0, (2, 1.5)), 0.9, None), (rb, "-", 1.3, lv)]:
+            if f"flag_rate_{lv}" not in rows[0]:
+                continue
+            x = col(rows, "global_step") / 1e6
+            y = col(rows, f"flag_rate_{lv}")
+            keep = (x >= 4.0) & (col(rows, f"episodes_{lv}") >= 30)  # đầu mỗi lần nối tiếp: cửa sổ gần rỗng, bỏ
+            x, y = x[keep], smooth(y[keep], 25)
+            c.plot(x, y, color=color, linewidth=lw, linestyle=ls, label=lab, alpha=1 if ls == "-" else 0.75)
+    for s in (4.5, 5.5, 6.5, 8.0):
+        c.axvline(s, color=GRID, linewidth=0.8, linestyle=(0, (1, 2)))
+    c.axhline(0.8, color=MUTED, linewidth=0.8, linestyle=(0, (3, 2)))
+    c.set_xlim(4.0, 10.0)
+    c.set_ylim(0, 1.0)
+    c.yaxis.set_major_formatter(lambda v, _: f"{v:.1f}".replace(".", ","))
+    c.set_xlabel("bước tác tử (triệu)")
+    c.set_title("(c) Chạm cờ lúc học, nhánh từ 4M")
+    style(c)
+    c.legend(loc="lower right", fontsize=6.3, ncol=2, handlelength=1.3, columnspacing=0.8, borderaxespad=0.1)
+    fig.subplots_adjust(left=0.05, right=0.995, top=0.9, bottom=0.17)
+    save(fig, "multi-level")
+
+
+def fig_pit_frames():
+    """Khung hình ở hố sau đám bọ đen của 5-2, hai mạng ở cùng checkpoint 6.500.352 (video ghi bằng
+    experiments/more_levels_analysis/replay_video.py từ lượt chấm seed 7 đã ghi)."""
+    import imageio.v3 as iio
+
+    new = iio.imread(ROOT / f"{SCRATCH8}/eval/videos/5-2-6m5-new-pit-fall.mp4")
+    old = iio.imread(ROOT / f"{SCRATCH8}/eval/videos/5-2-6m5-old-flag.mp4")
+    n = len(new)
+    eps = json.load(open(ROOT / f"{OLD8}/eval/profile-6m5/5-2-seed7.json", encoding="utf-8"))["episodes"]
+    e = next(e for e in eps if e["episode"] == 2)
+    k = next(i for i, t in enumerate(e["trace"]) if t[0] >= 2330)
+    base = (e["noop"] + k) * 4
+    rows = [("Mạng 8 màn đầu, 6,5M: nảy cao qua khối gạch", old, [base - 16, base + 4, base + 28, base + 60]),
+            ("Mạng 8 màn từ đầu, 6,5M: nảy thấp, đâm vào khối gạch, rơi", new, [n - 64, n - 52, n - 28, n - 14])]
+    fig, axes = plt.subplots(2, 4, figsize=(7.1, 3.55), dpi=150)
+    for r, (title, video, idx) in enumerate(rows):
+        for j, i in enumerate(idx):
+            ax = axes[r, j]
+            ax.imshow(video[min(i, len(video) - 1)][24:], interpolation="nearest")
+            ax.set_xticks([])
+            ax.set_yticks([])
+            for s in ax.spines.values():
+                s.set_visible(True)
+                s.set_color(GRID)
+        axes[r, 0].set_title(title, loc="left", fontsize=7.5, color=INK, x=0.0)
+    fig.subplots_adjust(left=0.005, right=0.995, top=0.93, bottom=0.01, wspace=0.03, hspace=0.16)
+    save(fig, "pit-5-2")
+
+
 def save(fig, name):
     OUT.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT / f"{name}.svg")
@@ -216,7 +374,8 @@ def save(fig, name):
     print("đã ghi", OUT / f"{name}.svg")
 
 
-FIGS = {"curves": fig_curves, "deaths": fig_deaths, "runs-2-3": fig_runs_2_3}
+FIGS = {"curves": fig_curves, "deaths": fig_deaths, "runs-2-3": fig_runs_2_3, "multi-level": fig_multi_level,
+        "pit-5-2": fig_pit_frames}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or FIGS:

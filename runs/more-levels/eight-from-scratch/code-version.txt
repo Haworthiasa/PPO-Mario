@@ -1,0 +1,107 @@
+c61f4e5e6e01e5efa4ff3b699a0ba4c38b569f00
+ M mario_ppo/train_joint.py
+?? configs/group-8-levels-scratch-0-2m.yaml
+?? configs/group-8-levels-scratch.yaml
+?? configs/group-9-levels-drop-5-2.yaml
+?? configs/group-9-levels-endgame.yaml
+?? configs/group-9-levels-gap-floor5.yaml
+?? configs/group-9-levels-gap.yaml
+?? configs/group-9-levels.yaml
+?? configs/group-more-levels-cont.yaml
+diff --git a/mario_ppo/train_joint.py b/mario_ppo/train_joint.py
+index ae25088..d2c0a10 100644
+--- a/mario_ppo/train_joint.py
++++ b/mario_ppo/train_joint.py
+@@ -25,8 +25,12 @@ train.py:
+            floor: 0.06        # phần bước tối thiểu của mỗi màn, để màn đã thạo không bị quên
+            cap: 0.30          # phần bước tối đa của một màn, để một màn quá khó không nuốt hết ngân sách
+            min_episodes: 20   # màn có ít lượt hơn số này trong cửa sổ thì coi như tỉ lệ trượt bằng 1
+-     Phần còn lại sau khi trừ sàn (1 - số màn * floor) chia theo tỉ lệ trượt. Số bước thật và phần mục tiêu của
+-     từng đoạn thu được ghi vào allocation.csv; progress.csv giữ nguyên các cột.
++           target: 0.9        # tùy chọn, mặc định 1.0: trọng số là max(0, target - tỉ lệ chạm cờ) thay vì tỉ lệ trượt
++           focus: ["3-1"]     # tùy chọn, mặc định mọi màn: chỉ các màn này có trọng số, màn khác chỉ còn sàn
++     Phần còn lại sau khi trừ sàn (1 - số màn * floor) chia theo tỉ lệ trượt (đúng hơn: theo khoảng cách tới
++     `target`; với target 1.0 hai cách là một). Màn đã chạm cờ ≥ target chỉ còn sàn. Lý do của target ở
++     docs/more-levels.md, Mục 8.3. Số bước thật và phần mục tiêu của từng đoạn thu được ghi vào allocation.csv;
++     progress.csv giữ nguyên các cột.
+   6. Khóa tùy chọn `algo.lr_control` (mặc định không có = lịch tuyến tính của train.py): tốc độ học tự chỉnh theo KL,
+      theo luật phạt KL thích nghi của bài PPO gốc (Schulman và cộng sự, 2017, mục 4) áp cho tốc độ học:
+          algo:
+@@ -107,6 +111,19 @@ def level_shares(fail_rates, floor, cap):
+     return share
+ 
+ 
++def allocation_weights(flag_rates, episode_counts, min_episodes, target=1.0, focus=None):
++    """Trọng số chia bước của từng màn: max(0, target - tỉ lệ chạm cờ); màn có ít hơn min_episodes lượt nhận target.
++
++    Với target 1.0 đây đúng là tỉ lệ trượt (luật (8) của báo cáo). `focus` (tùy chọn): danh sách True/False theo màn;
++    màn False có trọng số 0, tức chỉ còn sàn (vẫn được học, không bị bỏ). None = mọi màn.
++    """
++    if not 0.0 < target <= 1.0:
++        raise ValueError(f"allocation.target phải trong (0, 1], nhận {target}")
++    focus = [True] * len(flag_rates) if focus is None else list(focus)
++    return [0.0 if not keep else target if n < min_episodes else max(0.0, target - f)
++            for f, n, keep in zip(flag_rates, episode_counts, focus)]
++
++
+ def episode_probs(shares, mean_lengths):
+     """Xác suất chọn màn cho lượt chơi kế tiếp để phần BƯỚC của mỗi màn bằng `shares`.
+ 
+@@ -236,6 +253,11 @@ def train(cfg):
+     alloc = cfg.get("allocation")  # dồn bước theo tỉ lệ trượt (mục 5 ở đầu tệp); None = mỗi môi trường một màn cố định
+     if alloc is not None:
+         level_shares(np.ones(len(levels)), alloc.floor, alloc.cap)  # báo lỗi cấu hình trước khi mở môi trường
++        allocation_weights([], [], 0, float(alloc.get("target", 1.0)))
++        focus_levels = alloc.get("focus")  # None = mọi màn; xem allocation_weights
++        if focus_levels is not None and (not focus_levels or set(map(str, focus_levels)) - set(levels)):
++            raise ValueError(f"allocation.focus phải là danh sách khác rỗng các màn trong levels; nhận {focus_levels}")
++        focus_mask = None if focus_levels is None else [level in set(map(str, focus_levels)) for level in levels]
+     lr_ctl = a.get("lr_control")  # tốc độ học tự chỉnh theo KL (mục 6 ở đầu tệp); None = lịch của train.py
+     if lr_ctl is not None:
+         cap_final = float(lr_ctl.get("cap_final", 0.0))
+@@ -250,8 +272,8 @@ def train(cfg):
+ 
+     progress, evals = _CSV(run / "progress.csv"), _CSV(run / "evals.csv")
+     allocation = _CSV(run / "allocation.csv")
+-    # mẹo env.failure_restart (wrappers.FailureRestart): lượt bắt đầu lại không tính vào tỉ lệ chạm cờ; mọi lượt
+-    # (cả hai loại) ghi vào episodes.csv để đếm số lần tới từng vùng
++    # mẹo env.failure_restart (wrappers.FailureRestart): lượt bắt đầu lại không tính vào tỉ lệ chạm cờ. Mọi lượt
++    # (cả hai loại, và cả khi không bật mẹo) ghi vào episodes.csv để đếm số lần tới từng vùng của từng màn
+     restart_on = bool(env_cfg.get("failure_restart"))
+     if restart_on and alloc is not None:
+         raise ValueError("env.failure_restart chưa hỗ trợ cùng allocation")
+@@ -323,13 +345,16 @@ def train(cfg):
+                         played = (int(fin["world"][i]), int(fin["stage"][i]))
+                         if played != parse_level(level):  # tự kiểm tra: môi trường i phải chơi đúng màn đang ghi cho nó
+                             raise RuntimeError(f"môi trường {i} được ghi là màn {level} nhưng đang chơi {played}")
++                        # mọi lượt ghi vào episodes.csv (đếm số lần tới từng vùng của từng màn); x0 chỉ có khi bật
++                        # failure_restart, không bật thì mọi lượt bắt đầu ở đầu màn và x0 để trống
++                        is_restart = bool(fin["restart_episode"][i]) if restart_on else False
++                        episodes_log.write({"global_step": global_step + (t + 1) * N, "env": int(i), "level": level,
++                                            "restart": int(is_restart),
++                                            "x0": int(fin["episode_x0"][i]) if restart_on else "",
++                                            "x_end": int(fin["x_pos"][i]), "flag": int(bool(fin["flag_get"][i])),
++                                            "length": int(fin["episode"]["l"][i]),
++                                            "return": round(float(fin["episode"]["r"][i]), 3)})
+                         if restart_on:
+-                            is_restart = bool(fin["restart_episode"][i])
+-                            episodes_log.write({"global_step": global_step + (t + 1) * N, "env": int(i),
+-                                                "restart": int(is_restart), "x0": int(fin["episode_x0"][i]),
+-                                                "x_end": int(fin["x_pos"][i]), "flag": int(bool(fin["flag_get"][i])),
+-                                                "length": int(fin["episode"]["l"][i]),
+-                                                "return": round(float(fin["episode"]["r"][i]), 3)})
+                             restart_eps += is_restart
+                             start_eps += not is_restart
+                             if is_restart:  # tỉ lệ chạm cờ chỉ tính trên lượt từ đầu màn, như lúc chấm
+@@ -397,7 +422,9 @@ def train(cfg):
+             # ---- dồn bước cho màn còn trượt: đặt xác suất chọn màn cho các lượt chơi kế tiếp ----
+             if alloc is not None:
+                 min_episodes = alloc.get("min_episodes", 20)
+-                fail = [1.0 if len(recent[level]) < min_episodes else 1.0 - per_level[level][3] for level in levels]
++                fail = allocation_weights([per_level[level][3] for level in levels],
++                                          [len(recent[level]) for level in levels], min_episodes,
++                                          float(alloc.get("target", 1.0)), focus_mask)
+                 shares = level_shares(fail, alloc.floor, alloc.cap)
+                 probs = episode_probs(shares, [per_level[level][1] for level in levels])
+                 envs.set_attr("level_probs", [tuple(float(p) for p in probs)] * N)
+khóa thêm: stop_at_step=2000000

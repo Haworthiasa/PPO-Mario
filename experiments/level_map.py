@@ -65,12 +65,15 @@ def fly_map(level, height=48, max_frames=12000, strip=16):
         env.close()
 
 
-def deaths(runs):
-    """[(flag_rate của checkpoint, [x cuối của các lượt không chạm cờ], số lượt, x cờ)] từ các tệp chấm."""
+def deaths(runs, level=None):
+    """[(flag_rate của checkpoint, [x cuối của các lượt không chạm cờ], số lượt, x cờ)] từ các tệp chấm.
+    level: chỉ lấy tệp chấm của màn này (thư mục chấm của lượt nhiều màn chứa tệp của mọi màn)."""
     out = []
     for run in runs:
         for f in sorted(glob.glob(str(Path(run) / "eval" / "100-seed*_*.json"))):
             d = json.load(open(f, encoding="utf-8"))
+            if level is not None and d.get("level", level) != level:
+                continue
             xs = d["x_pos"]
             flag_x = max(xs)
             out.append((d["flag_rate"], xs, len(xs), d.get("steps")))
@@ -131,7 +134,7 @@ def main(argv=None):
     a = p.parse_args(argv)
 
     img, flag_x_fly, flag_ok = fly_map(a.level, a.height)
-    recs = deaths(a.runs)
+    recs = deaths(a.runs, a.level)
     flag_x = max(max(xs) for _, xs, _, _ in recs)
     steps_flag = [s for _, xs, _, st in recs if st for x, s in zip(xs, st) if x >= flag_x]
     stages = [("< 30%", 0.0, 0.3), ("30–80%", 0.3, 0.8), ("≥ 80%", 0.8, 1.01)]
