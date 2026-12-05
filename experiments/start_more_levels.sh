@@ -60,6 +60,23 @@ case "${1:?cần tên lượt, ví dụ probe1}" in
     EXTRA="resume=$LAST"
     if [ "$STOP" != end ]; then EXTRA="$EXTRA stop_at_step=$STOP"; fi
     SEC="## 11. Nhánh 8 màn từ checkpoint 4M" ;;
+  # phép đo kỹ năng theo nhóm màn (Mục 12): học riêng 6-4 trong 299.008 bước, nhánh mới từ mạng 8/8 (đã học 1-4),
+  # nhánh cũ từ mạng 8 màn cũ (chưa học 1-4); chạy lần lượt bằng experiments/chain_skill_6_4.sh
+  skill64-new) DIR=runs/more-levels/skill-6-4-from-new8; CFG=configs/group-6-4-skill-probe.yaml
+    EXTRA="resume=runs/more-levels/eight-from-old-4m/checkpoints/step_009998336.pt"; SEC="## 12. Phép đo kỹ năng" ;;
+  skill64-old) DIR=runs/more-levels/skill-6-4-from-old8; CFG=configs/group-6-4-skill-probe.yaml
+    EXTRA="resume=runs/8-levels/from-scratch-10m/checkpoints/step_009998336.pt"; SEC="## 12. Phép đo kỹ năng" ;;
+  # phương án A (Mục 13): mạng mở rộng, nối tiếp mạng 8/8 và học thêm 2-1 với γ riêng; chặng đầu nối tiếp checkpoint
+  # 9.998.336 của mạng 8/8, chặng sau nối tiếp checkpoint mới nhất của chính lượt này; dừng cứng ở mốc cho trước,
+  # hoặc "end" = tới 13.998.080 rồi chấm checkpoint cuối:
+  #   bash experiments/start_more_levels.sh plus21 11500000   # rồi end nếu luật ở Mục 13 cho đi tiếp
+  plus21) DIR=runs/more-levels/plus-2-1-per-level-gamma; STOP=${2:?cần mốc dừng hoặc end}
+    CFG=configs/group-8-plus-2-1-per-level-gamma.yaml
+    LAST=$(ls "$DIR"/checkpoints/step_*.pt 2>/dev/null | sort | tail -n 1 || true)
+    [ -n "$LAST" ] || LAST=runs/more-levels/eight-from-old-4m/checkpoints/step_009998336.pt
+    EXTRA="resume=$LAST"
+    if [ "$STOP" != end ]; then EXTRA="$EXTRA stop_at_step=$STOP"; fi
+    SEC="## 13. Phương án A" ;;
   eight-stage4) DIR=runs/more-levels/eight-after-6m5; CFG=configs/group-9-levels-drop-5-2.yaml
     EXTRA="resume=runs/more-levels/nine-from-scratch/checkpoints/step_006501888.pt"; SEC="Chặng 3 (9 màn" ;;
   # chặng 3 nếu bỏ 5-2 ở 4,0M (phương án Claude đề xuất, không dùng vì Dũng chọn giữ 9 màn): 8 màn, nối tiếp checkpoint 4.004.352, dừng cứng ở 6.501.888 để áp luật bỏ 7-1

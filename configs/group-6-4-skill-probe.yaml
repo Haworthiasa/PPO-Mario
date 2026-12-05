@@ -1,0 +1,57 @@
+# Phép đo "kỹ năng theo nhóm màn" (docs/more-levels.md, Mục 12; ghi trước khi chạy). Hai nhánh giống hệt nhau, chỉ
+# khác checkpoint xuất phát, học riêng 6-4 trong 299.008 bước:
+#   nhánh mới: mạng 8/8 (runs/more-levels/eight-from-old-4m, đã học 1-4)       bash experiments/start_more_levels.sh skill64-new
+#   nhánh cũ:  mạng 8 màn cũ (runs/8-levels/from-scratch-10m, chưa học 1-4)  bash experiments/start_more_levels.sh skill64-old
+# Cả hai checkpoint ở bước 9.998.336, cùng γ, λ, thưởng, mẹo và kiến trúc. Đây chỉ là phép đo: số bước ghi riêng, ngoài
+# đường 10M của mạng kết quả.
+#
+# Nối tiếp bằng resume (khóa thêm trong start_more_levels.sh), nên bộ đếm bắt đầu ở 9.998.336. Tốc độ học và hệ số
+# entropy giữ KHÔNG ĐỔI trong cả phép đo (anneal_lr: false, không có ent_coef_final): giảm tuyến tính về 0 trong 299k
+# bước thì nửa sau gần như không học, phép đo tốc độ học sẽ nhiễu. Giá trị 2e-4 và 0,01 là giá trị đầu lượt của cả hai
+# mạng khi học 8 màn.
+levels: ["6-4"]
+seed: 1
+device: cuda
+run_dir: null
+resume: null
+torch_threads: 6
+# chỉ checkpoint cuối 10.297.344 (và một checkpoint ở mốc 10.000.000 ngay sau lần cập nhật đầu, không chấm)
+checkpoint_every: 10_000_000
+eval_episodes: 0
+eval_max_steps: 3000
+video: false
+
+env:
+  actions: simple
+  frame_skip: 4
+  frame_stack: 4
+  size: 84
+  weights: [1.0, 1.0, 2.0, 0.0, 0.0]
+  noop_max: 30
+  normalize_reward: false
+  # ---- mẹo huấn luyện của nhóm (chỉ chạy khi eval_mode=False), như lượt 8 màn ----
+  max_no_progress_steps: 200
+  flag_bonus: 2.0
+
+model: {}
+
+algo:
+  # 16 môi trường đều chơi 6-4 × 256 bước = 4.096 mẫu mỗi lần cập nhật
+  num_envs: 16
+  num_steps: 256
+  num_minibatches: 16
+  update_epochs: 10
+  # 9.998.336 + 73 × 4.096 = 10.297.344 (73 lần cập nhật = 299.008 bước, bội lớn nhất của 4.096 không quá 300k)
+  total_steps: 10_297_344
+  lr: 2.0e-4
+  anneal_lr: false
+  adam_eps: 1e-5
+  gamma: 0.9
+  gae_lambda: 1.0
+  clip_coef: 0.15
+  clip_vloss: false
+  norm_adv: true
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.03

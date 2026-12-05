@@ -1,0 +1,142 @@
+[
+ {
+  "episode": 0,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 26,
+  "cause": "enemy"
+ },
+ {
+  "episode": 1,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 5,
+  "cause": "enemy"
+ },
+ {
+  "episode": 2,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 0,
+  "cause": "enemy"
+ },
+ {
+  "episode": 3,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 19,
+  "cause": "enemy"
+ },
+ {
+  "episode": 4,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 11,
+  "cause": "enemy"
+ },
+ {
+  "episode": 5,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 14,
+  "cause": "enemy"
+ },
+ {
+  "episode": 6,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 2,
+  "cause": "enemy"
+ },
+ {
+  "episode": 7,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 11,
+  "cause": "enemy"
+ },
+ {
+  "episode": 8,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 19,
+  "cause": "enemy"
+ },
+ {
+  "episode": 9,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 11,
+  "cause": "enemy"
+ },
+ {
+  "episode": 10,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 25,
+  "cause": "enemy"
+ },
+ {
+  "episode": 11,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 24,
+  "cause": "enemy"
+ },
+ {
+  "episode": 12,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 21,
+  "cause": "enemy"
+ },
+ {
+  "episode": 13,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 28,
+  "cause": "enemy"
+ },
+ {
+  "episode": 14,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 22,
+  "cause": "enemy"
+ },
+ {
+  "episode": 15,
+  "x_pos": 329,
+  "steps": 29,
+  "noop_steps": 5,
+  "cause": "enemy"
+ },
+ {
+  "episode": 16,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 26,
+  "cause": "enemy"
+ },
+ {
+  "episode": 17,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 20,
+  "cause": "enemy"
+ },
+ {
+  "episode": 18,
+  "x_pos": 326,
+  "steps": 28,
+  "noop_steps": 3,
+  "cause": "enemy"
+ },
+ {
+  "episode": 19,
+  "x_pos": 329,
+  "steps": 29,
+  "noop_steps": 9,
+  "cause": "enemy"
+ }
+]

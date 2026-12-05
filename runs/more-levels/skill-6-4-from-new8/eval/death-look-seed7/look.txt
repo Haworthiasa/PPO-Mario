@@ -1,0 +1,13 @@
+=== 6-4 với runs/more-levels/skill-6-4-from-new8/checkpoints/step_010297344.pt: 100 lượt ===
+lý do: enemy 90, flag 10
+x trung bình 1186
+  x   500-  599:  12  (enemy 12)
+  x   900-  999:  47  (enemy 47)
+  x  1100- 1199:  13  (enemy 13)
+  x  1200- 1299:   1  (enemy 1)
+  x  1300- 1399:  10  (enemy 10)
+  x  1900- 1999:   1  (enemy 1)
+  x  2100- 2199:   4  (enemy 4)
+  x  2200- 2299:   2  (enemy 2)
+deaths-x900.png: các hàng từ trên xuống là lượt 9 (x 931, enemy); 31 (x 931, enemy); 3 (x 938, enemy); 23 (x 938, enemy)
+deaths-x1100.png: các hàng từ trên xuống là lượt 1 (x 1169, enemy); 32 (x 1169, enemy); 51 (x 1169, enemy); 17 (x 1170, enemy)

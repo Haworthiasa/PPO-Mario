@@ -1,0 +1,5 @@
+=== 6-4 với runs/more-levels/eight-from-old-4m/checkpoints/step_009998336.pt: 20 lượt ===
+lý do: enemy 20
+x trung bình 326
+  x   300-  399:  20  (enemy 20)
+deaths-x300.png: các hàng từ trên xuống là lượt 0 (x 326, enemy); 1 (x 326, enemy); 2 (x 326, enemy); 3 (x 326, enemy)

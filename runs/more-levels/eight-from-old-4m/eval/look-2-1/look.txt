@@ -1,0 +1,20 @@
+=== 2-1 với runs/more-levels/eight-from-old-4m/checkpoints/step_009998336.pt: 100 lượt ===
+lý do: enemy 90, pit 10
+x trung bình 994
+  x   300-  399:   8  (enemy 8)
+  x   400-  499:   2  (enemy 2)
+  x   600-  699:  22  (enemy 22)
+  x   700-  799:  22  (enemy 22)
+  x   900-  999:   9  (enemy 9)
+  x  1000- 1099:   7  (enemy 7)
+  x  1100- 1199:   1  (enemy 1)
+  x  1300- 1399:   8  (enemy 8)
+  x  1500- 1599:   4  (pit 4)
+  x  1600- 1699:   4  (enemy 4)
+  x  1700- 1799:   4  (pit 4)
+  x  1800- 1899:   4  (enemy 4)
+  x  1900- 1999:   2  (enemy 2)
+  x  2100- 2199:   1  (enemy 1)
+  x  2400- 2499:   2  (pit 2)
+deaths-x700.png: các hàng từ trên xuống là lượt 91 (x 722, enemy); 26 (x 734, enemy); 40 (x 734, enemy); 60 (x 734, enemy)
+deaths-x600.png: các hàng từ trên xuống là lượt 61 (x 640, enemy); 66 (x 640, enemy); 23 (x 641, enemy); 59 (x 642, enemy)

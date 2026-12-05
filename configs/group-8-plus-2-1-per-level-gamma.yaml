@@ -1,0 +1,74 @@
+# Phương án A, chặng 1 (docs/more-levels.md, Mục 13; ghi trước khi chạy, CHỜ DŨNG DUYỆT SỐ BƯỚC): mạng mở rộng, nối
+# tiếp mạng 8/8 (runs/more-levels/eight-from-old-4m, bước 9.998.336) và học thêm 2-1, với γ riêng cho 2-1
+# (algo.per_level, mục 7 ở đầu train_joint.py). Vượt trần 10M của nhóm: mạng này tính riêng, không thay mạng 8/8.
+#   bash experiments/start_more_levels.sh plus21 11500000   # chặng 1, dừng cứng ở 11.500.544 (326 × 4.608 bước)
+#   bash experiments/start_more_levels.sh plus21 end        # nếu luật ở Mục 13 cho đi tiếp: tới 13.998.080 rồi chấm
+#
+# Nối tiếp ở bước 9.998.336, nên lịch tốc độ học và lịch entropy tính theo bước / total_steps; hai giá trị dưới đây được
+# chọn để giá trị THẬT là (như phép thử 1, Mục 4):
+#   trần tốc độ học lr_max · (1 − bước/total_steps) = 4,0e-4 ở đầu, giảm tuyến tính về 0 ở 13.998.080;
+#   hệ số entropy 0,0100 ở đầu, giảm về 0,001 ở cuối.
+# (bước đầu / total_steps = 9.998.336 / 13.998.080 = 0,714265.)
+levels: ["1-1", "3-1", "3-2", "4-1", "5-1", "5-2", "6-1", "1-4", "2-1"]
+seed: 1
+device: cuda
+run_dir: null
+resume: null
+torch_threads: 6
+checkpoint_every: 500_000
+eval_episodes: 0
+eval_max_steps: 3000
+video: false
+
+env:
+  actions: simple
+  frame_skip: 4
+  frame_stack: 4
+  size: 84
+  weights: [1.0, 1.0, 2.0, 0.0, 0.0]
+  noop_max: 30
+  normalize_reward: false
+  # ---- mẹo huấn luyện của nhóm (chỉ chạy khi eval_mode=False), như lượt 8/8 ----
+  max_no_progress_steps: 200
+  flag_bonus: 2.0
+
+model: {}
+
+algo:
+  # 18 môi trường × 256 = 4.608 mẫu mỗi lần cập nhật (9 màn: num_envs phải chia hết cho 9, như lượt 9 màn)
+  num_envs: 18
+  num_steps: 256
+  num_minibatches: 18
+  update_epochs: 10
+  # 9.998.336 + 868 × 4.608 = 13.998.080 (bội lớn nhất của 4.608 không quá +4M)
+  total_steps: 13_998_080
+  lr: 1.0e-5
+  anneal_lr: true
+  adam_eps: 1e-5
+  gamma: 0.9
+  gae_lambda: 1.0
+  # 2-1: tầm nhìn dài để qua bức tường x 3.026 (docs/reports/report-2-1.md: γ 0,97 qua tường 148/149 lượt, γ 0,9 1/120).
+  # λ 0,95: γλ = 0,9215, gần 0,9 · 1,0 của các màn khác. Thưởng của 2-1 tự nhân (1 − 0,97)/(1 − 0,9) = 0,3.
+  per_level:
+    "2-1": {gamma: 0.97, gae_lambda: 0.95}
+  clip_coef: 0.15
+  clip_vloss: false
+  norm_adv: true
+  ent_coef: 0.0325
+  ent_coef_final: 0.001
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.03
+  lr_control:
+    kl_target: 0.02
+    factor: 1.5
+    lr_min: 1.0e-5
+    lr_max: 1.40e-3
+
+# Chia bước (mục 5 ở đầu train_joint.py). Lúc đầu 2-1 (chạm cờ 0) chạm trần 0,45; tám màn cũ chia 0,55 còn lại, mỗi màn
+# ít nhất 0,05 (lượt 8/8 ở chặng cuối dùng sàn 0,06 cho 8 màn), 3-1 và 5-2 (0,86) nhận thêm phần trượt so với 0,9.
+allocation:
+  floor: 0.05
+  cap: 0.45
+  min_episodes: 20
+  target: 0.9

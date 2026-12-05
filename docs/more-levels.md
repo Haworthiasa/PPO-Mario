@@ -1584,3 +1584,229 @@ Chấm checkpoint `runs/more-levels/eight-from-old-4m/checkpoints/step_009998336
 - 3-1 ở trần 54 lần, 5-1 18 lần.
 
 Khi đó các màn khác đã gần 0,9, và tốc độ học còn dưới 28%. Trần vì vậy có tác dụng ở cuối lượt chứ không phải "không chạm"; nó giới hạn phần của 5-2 đúng lúc bước đã ít tác dụng.
+
+### 11.10 Mạng 8/8 chơi 24 màn chưa học (2/12/2026)
+
+Dũng hỏi mạng 8/8 chơi các màn còn lại ra sao. Đây là phép chẩn đoán, không học thêm bước nào.
+- Lệnh: `python experiments/unseen_levels.py --ckpt runs/more-levels/eight-from-old-4m/checkpoints/step_009998336.pt --out-dir runs/more-levels/eight-from-old-4m/eval/unseen-levels-20ep-seed2026 --jobs 6 --label "8 màn mới"`.
+- Cách chấm giống lần chấm mạng 8 màn cũ (`runs/8-levels/from-scratch-10m/eval/inside-network-009998336/unseen-levels/`): `evaluate.py`, 20 lượt mỗi màn, seed 2026. Như vậy hai mạng so được trực tiếp. Script được thêm mạng 8 màn cũ vào bảng so sánh và tùy chọn `--label`.
+- Bảng đầy đủ (mỗi màn một bảng, so với mạng 2 màn và ba mạng chuyên) ở `unseen-levels.md` trong thư mục trên.
+
+**Dự đoán ghi trước khi chạy:**
+- Thời gian khoảng 8 phút (6–12 phút) với 6 tiến trình. Lần trước 2 tiến trình mất 13,5 phút, và màn lâu nhất (2-3) mất 7 phút.
+- Gần như 0 cờ; x trung bình khoảng 13–20% chiều dài màn.
+- 6-4 (bố cục đầu giống 1-4, cờ cùng ở x 2.244) là màn duy nhất có thể có cờ.
+- 2-1 (học trong 4M bước đầu rồi bỏ) đi xa nhưng ≤ 1 cờ.
+
+**Kết quả** (12:40–12:45 giờ máy, **309 giây**):
+
+| | Mạng 8/8 mới | Mạng 8 màn cũ |
+|---|---|---|
+| Lượt chạm cờ trên các màn chưa học | **0/480** (24 màn) | 0/480 (24 màn) |
+| x trung bình, 23 màn cả hai đều chưa học | **446** | 384 |
+| x xa nhất trung bình, cùng 23 màn | **872** | 648 |
+| % màn đi được (trung bình / xa nhất), 15 màn có x cờ, chung | 15,0% / 28,6% | 13,7% / 21,8% |
+| Mạng mới xa hơn ≥ 50 / hòa / kém hơn ≥ 50 (cùng 23 màn) | 11 / 9 / 3 | |
+
+- **Không màn mới nào qua được.** Mạng không tự tổng quát hóa sang màn chưa thấy; muốn qua màn nào thì phải học màn đó.
+- **Mạng mới đi xa hơn mạng cũ một chút.** x trung bình cao hơn 16%, x xa nhất cao hơn 35%. Hơn nhiều nhất: 4-2 (+317), 7-2 (+218), 2-2 (+212), 7-3 (+208). Kém nhất: 8-1 (−93), 5-3 (−75), 1-3 (−61). Phép dấu 11 so với 3 cho p khoảng 0,06 (hai phía). 20 lượt mỗi màn cho sai số chuẩn của x trung bình khoảng 50–70, nên từng màn riêng lẻ chưa đủ để kết luận.
+- **6-4: dự đoán sai.** Cả 20 lượt chết ở x 326 chỉ sau khoảng 29 bước, đều do chạm thanh lửa (`experiments/death_look.py`, ảnh `death-6-4/deaths-x300.png`).
+  - Mạng mới qua được hố lava đầu (x 208–240). Ba mạng chuyên và mạng 8 màn cũ chết ngay ở hố này (x 232–237). Riêng mạng 2 màn (1-1 và 4-1) đi xa hơn mạng mới (trung bình 521, xa nhất 561).
+  - Sau hố đầu, ở bậc x ≈ 370, 6-4 có một thanh lửa treo từ trần; ở chỗ này 1-4 chỉ có một khối trống (bản đồ ở `docs/reports/figures/castle-1-4-vs-6-4-map.png`, Mục 12). Mạng nhảy lên bậc theo nhịp đã học ở 1-4 và lao vào thanh lửa. (Bản ghi đầu của mục này viết "qua ba hố, chết ở hố thứ tư" là đọc nhầm ảnh: bốn cột của `deaths-x300.png` là bốn khung hình khác nhau, không phải một màn hình rộng.)
+  - Nhiều khả năng mạng mới qua hố đầu là nhờ đã học 1-4 (cùng hình, cùng vị trí hố): nó khác mạng 8 màn cũ chủ yếu ở chỗ học 1-4 thay cho 2-1, và mạng cũ chết ngay ở hố này. Nhưng kỹ năng đó chỉ đưa mạng tới vật cản đầu tiên mà 1-4 không có.
+- **2-1: quên một phần.** x trung bình 994 (xa nhất 2.280), 0 cờ. Ở checkpoint 4M, chỗ tách nhánh, 2-1 đạt x trung bình khoảng 1.740 (200 lượt, seed 7 và 11, 0 cờ). Sau 6M bước không học 2-1, mạng đi được khoảng 57% quãng đường cũ. Mạng 8 màn cũ, học 2-1 suốt 10M, được 2.900 với 3/20 cờ.
+- **Thời gian thật 5,2 phút**, nhanh hơn khoảng dự đoán. Màn lâu nhất vẫn là 2-3 nhưng chỉ mất khoảng 4 phút: mạng mới ít khi đứng kẹt trước tường tới hết 3.000 bước như mạng cũ.
+
+## 12. Phép đo kỹ năng theo nhóm màn: 6-4 (3/12/2026; ghi trước khi chạy)
+
+**Câu hỏi.** Dũng đề xuất: lấy một mạng cơ bản rồi học tiếp theo từng nhóm kỹ năng (lâu đài, mặt đất khó, cầu và cá...). Cả kế hoạch dựa vào một giả định: đã học một màn của nhóm thì các màn cùng nhóm học rẻ hơn hẳn. Phép đo này kiểm giả định đó trên nhóm lâu đài. Dũng duyệt 3/12/2026, mỗi nhánh 300 nghìn bước.
+
+**Cách làm.** Hai nhánh giống hệt nhau, chỉ khác checkpoint xuất phát. Cả hai học riêng 6-4:
+- **Nhánh mới:** mạng 8/8 (`runs/more-levels/eight-from-old-4m`, bước 9.998.336), **đã học 1-4**.
+- **Nhánh cũ:** mạng 8 màn cũ (`runs/8-levels/from-scratch-10m`, bước 9.998.336), chưa học 1-4 (học 2-1 thay vào chỗ đó).
+- Hai mạng cùng bước, cùng γ 0,9, λ 1,0, thưởng, mẹo, kiến trúc. Khác biệt lớn nhất là có học 1-4 hay không. Còn một khác biệt không tách được: 6M bước cuối của hai mạng khác nhau (chia bước khác, 2-1 thay 1-4).
+- Cấu hình `configs/group-6-4-skill-probe.yaml`; chạy bằng `bash experiments/chain_skill_6_4.sh` (nhánh mới rồi nhánh cũ, mỗi lúc một lượt, kèm `watchdog.sh`). Thư mục `runs/more-levels/skill-6-4-from-new8` và `runs/more-levels/skill-6-4-from-old8`.
+- Đây chỉ là phép đo. 2 × 299.008 bước ghi riêng, không tính vào đường 10M của mạng kết quả nào.
+
+**Thông số và lý do.**
+
+| Thông số | Giá trị | Vì sao |
+|---|---|---|
+| Số bước | 299.008 = 73 × 4.096 | Bội lớn nhất của 4.096 mẫu mỗi lần cập nhật không quá 300 nghìn (Dũng chốt 300 nghìn) |
+| Môi trường | 16 × 256, đều chơi 6-4 | Như lượt 8 màn; GPU, seed 1 |
+| Tốc độ học | 2e-4, **không giảm** | Giảm tuyến tính về 0 trong 299k bước thì nửa sau gần như không học (bài học Mục 11: khi tốc độ học gần 0, chính sách gần như đứng yên), phép đo tốc độ học sẽ nhiễu. 2e-4 là tốc độ học đầu lượt của cả hai mạng |
+| Hệ số entropy | 0,01, không đổi | Giá trị đầu lượt của cả hai mạng; màn mới cần khám phá. Hai mạng kết thúc ở 0,002 |
+| γ, λ, thưởng, mẹo | 0,9; 1,0; [1, 1, 2, 0, 0]; cắt lượt sau 200 bước không tiến; thưởng cờ 2,0 | Giữ đúng như lúc hai mạng học, để chỉ đo kỹ năng chứ không đo việc đổi cấu hình |
+| `target_kl` | 0,03 | Chặn những lần cập nhật đầu quá mạnh khi tốc độ học nhảy từ gần 0 lên 2e-4 |
+
+**Bản đồ.** `docs/reports/figures/castle-1-4-vs-6-4-map.png`: 1-4 ở trên, 6-4 ở dưới; chấm đỏ là chỗ mạng 8/8 chết, chấm xanh là chỗ mạng 8 màn cũ chết (20 lượt mỗi mạng, seed 2026). Cách vẽ là cho Mario bay qua màn như `experiments/level_map.py`. Mario chỉ bay tới x 1.538 (màn dài khoảng 2.250), nên bản đồ chỉ có đoạn x 0–1.556.
+
+- **Hình và vị trí hố của hai màn giống hệt nhau:** cầu thang đầu, ba hố lava ở x 208–240, 420–465, 515–560, cùng dáng trần và sàn.
+- **6-4 thêm vật cản:**
+  - thanh lửa treo trần ở x ≈ 370 và x ≈ 600 (1-4 chỉ có khối trống);
+  - lửa nhảy lên từ hố 2 và hố 3;
+  - một thanh lửa dài treo trần ở x ≈ 1.280;
+  - hai thanh lửa ở x ≈ 790 và 970 đổi chỗ trên/dưới so với 1-4.
+- Đoạn x > 1.556 không có trên bản đồ. Ở 1-4, phép thử 1 thấy hai vùng khó là x 1.792 (thanh lửa) và x 2.048 (Bowser trên cầu).
+
+| Vùng | x | So với 1-4 | Hiện tại |
+|---|---|---|---|
+| Z1 | 208–240, hố 1 | giống | mạng cũ chết 20/20 (x 230–349); mạng 8/8 qua |
+| Z2 | 330–390, thanh lửa treo trần trên bậc | **mới** | mạng 8/8 chết 20/20 ở x 326–329 |
+| Z3 | 420–490, hố 2 có lửa nhảy, thanh lửa x 480 | hố và thanh lửa giống, lửa nhảy mới | chưa tới |
+| Z4 | 515–620, hố 3 có lửa nhảy, thanh lửa treo trần x 600 | phần lớn mới | chưa tới |
+| Z5 | 768–1.150, hành lang ba thanh lửa | cùng vị trí, khác độ cao | chưa tới |
+| Z6 | 1.150–1.556, đoạn thấp, bốn thanh lửa | thêm một thanh lửa | chưa tới |
+| Z7 | > 1.556, thanh lửa rồi Bowser | chưa vẽ được | chưa tới |
+
+**Số đo (chốt trước).**
+1. **Chính:** số bước tới khi tỉ lệ chạm cờ lúc học (100 lượt gần nhất, đọc từ `episodes.csv`) lần đầu ≥ 0,3, gọi là $T_\text{mới}$ và $T_\text{cũ}$. **Tỉ số tăng tốc** $= T_\text{cũ} / T_\text{mới}$. Nhánh nào không tới 0,3 trong 299k thì tính $T$ = 299.008, và tỉ số ghi là "≥".
+2. Chấm checkpoint cuối 10.297.344 của mỗi nhánh: 100 lượt seed 7 và 100 lượt seed 11 (tự chạy trong `run_more_levels.sh`).
+3. Đường $q$ (x trung bình / 2.244) theo từng 25 nghìn bước và tỉ lệ chết theo vùng Z1–Z7 từ `episodes.csv`.
+
+**Dự đoán ghi trước.**
+- Lấy mốc từ 1-4 ở phép thử 1, khi mạng 8 màn cũ học 1-4 lần đầu: $q$ từ 0,32 lên 0,78 sau 50–75 nghìn bước riêng; chạm cờ lúc học 0,24 ở 50–75k, 0,41 ở 100–125k.
+- 6-4 khó hơn 1-4, vì nhiều thanh lửa hơn và có lửa nhảy. Mình đoán 6-4 tốn gấp 1,5–2,5 lần 1-4.
+- **Nhánh mới:** Z2 qua được sau khoảng 25–50 nghìn bước. $T_\text{mới}$ khoảng 80–180 nghìn. Chấm cuối 0,45–0,85.
+- **Nhánh cũ:** phải học thêm Z1 và cả phần Bowser. $T_\text{cũ}$ khoảng 150 nghìn tới không tới. Chấm cuối 0,15–0,65.
+- **Tỉ số tăng tốc:** trung vị khoảng 1,6; P(≥ 2) khoảng 40%, P(< 1,3) khoảng 30%.
+
+**Luật đọc kết quả (chốt trước).**
+- Tỉ số ≥ 2, và chấm cuối của nhánh mới hơn nhánh cũ ≥ 0,15: kỹ năng theo nhóm màn là có thật. Khi đó viết kế hoạch học theo nhóm (lâu đài: 6-4, 5-4, 2-4; rồi mặt đất khó; rồi cầu và cá), mỗi chặng ôn lại mọi màn đã học.
+- Tỉ số < 1,3: không thấy lợi riêng của nhóm màn; lợi chỉ đến từ việc học chung. Khi đó quay về phương án A/B ở cuối Mục 11.
+- Ở giữa: chưa kết luận được với một seed. Hỏi Dũng có chạy seed 2 cho cả hai nhánh không.
+
+**Thời gian dự kiến.** GPU khoảng 255 bước/giây, nên mỗi nhánh học khoảng 20 phút, chấm 200 lượt thêm khoảng 3–6 phút. Hai nhánh chạy lần lượt, tổng khoảng 50 phút.
+
+**Đúng luật đề.** Nối từ checkpoint của chính nhóm (Mục 3.4). Mẹo chỉ ở trong `if not eval_mode:`, `evaluate.py` không đổi, đầu vào vẫn chỉ là khung hình. `bash experiments/check_rules.sh` chạy trước và sau.
+
+### 12.1 Kết quả (3/12/2026)
+
+Chạy 01:14–01:59 giờ WSL (UTC), tức 08:14–08:59 giờ máy. Nhánh mới học trong 19 phút, nhánh cũ 21 phút; mỗi nhánh chấm thêm khoảng 2 phút. Tốc độ 180–260 bước/giây; đầu lượt chậm vì lượt ở lâu đài rất ngắn. `check_rules.sh` không báo sai, cả trước và sau. Bảng in bằng `python experiments/skill_probe_report.py`. Ảnh chỗ chết ở `runs/more-levels/skill-6-4-from-<new8|old8>/eval/death-look-seed7/` (`experiments/death_look.py`, 100 lượt seed 7).
+
+**So với dự đoán ghi trước.**
+
+| | Dự đoán | Nhánh mới (từ 8/8) | Nhánh cũ (từ 8 màn cũ) |
+|---|---|---|---|
+| Bước tới chạm cờ lúc học 0,3 | mới 80–180k; cũ 150k tới không tới | **không tới** (tới 0,1 ở 248k) | **không tới** (không tới cả 0,1) |
+| Tỉ số tăng tốc | trung vị 1,6 | không tính được: cả hai không tới 0,3 | |
+| Chấm cuối (100 seed 7 + 100 seed 11) | mới 0,45–0,85; cũ 0,15–0,65 | **0,08** (10 + 6 = 16/200), x trung bình 1.201 | **0,01** (1 + 1 = 2/200), x trung bình 1.278 |
+| Qua Z2 (thanh lửa treo trần) | sau 25–50k | đúng: chết ở Z2 0,18 ở 1/3 đầu, 0,03 ở 1/3 cuối | không phải vật cản (0,01) |
+
+**Dự đoán sai ở mức chính.** 6-4 khó hơn nhiều so với "1,5–2,5 lần 1-4". Sau 299k bước, không nhánh nào gần ngưỡng.
+
+**Đường $q$ / chạm cờ lúc học** (mỗi ô 25 nghìn bước):
+
+| Nhánh | 0–25k | 25–50k | 50–75k | 75–100k | 100–125k | 125–150k | 150–175k | 175–200k | 200–225k | 225–250k | 250–275k | 275–299k |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| mới | 0,19 / 0 | **0,40** / 0 | 0,43 / 0 | 0,44 / 0,01 | 0,44 / 0 | 0,45 / 0 | 0,46 / 0 | 0,42 / 0 | 0,44 / 0,01 | 0,50 / 0,06 | 0,45 / 0,03 | 0,43 / 0,05 |
+| cũ | 0,14 / 0 | 0,19 / 0 | 0,18 / 0 | 0,26 / 0 | 0,45 / 0 | 0,59 / 0,01 | 0,70 / 0,01 | 0,69 / 0,01 | 0,66 / 0,01 | 0,85 / 0,02 | 0,50 / 0 | 0,49 / 0 |
+
+**Tỉ lệ chết theo vùng lúc học** (1/3 đầu → 1/3 cuối; số lượt tới vùng ở 1/3 cuối trong ngoặc):
+
+| Vùng | Nhánh mới | Nhánh cũ |
+|---|---|---|
+| Z1 hố 1 (giống 1-4) | 0,01 → 0,00 | **0,35** → 0,01 |
+| Z2 thanh lửa treo trần (mới) | 0,18 → 0,03 | 0,01 → 0,01 |
+| Z3 hố 2 có lửa nhảy | 0,12 → 0,00 | 0,33 → 0,06 |
+| Z4 hố 3, thanh lửa x 600 | 0,32 → 0,14 | **0,98** → 0,06 |
+| Z5 hành lang thấp có thanh lửa | 0,77 → **0,78** (937) | 0,25 → **0,39** (660) |
+| Z6 đoạn thấp | 0,96 → 0,50 (206) | 1,00 → 0,39 (400) |
+| Z7 cuối màn, Bowser | 0,88 → **0,59** (103) | – → **0,98** (245) |
+
+**Chấm cuối, theo đoạn** (gộp 200 lượt):
+- **Đoạn cuối (x ≥ 1.556), có Bowser.** Nhánh mới: 36 lượt tới đây, 16 lượt qua màn (0,44). Nhánh cũ: 47 lượt tới, 2 lượt qua (0,04). Phép kiểm chính xác Fisher một phía cho p ≈ 1e-5.
+- **Hành lang thấp (Z5).** Cả hai chết ở cùng một chỗ, x 931–938: một thanh lửa trên khối trần quay xuống trong hành lang chỉ cao khoảng 3 ô, Mario chạy thẳng vào. Muốn qua phải đứng chờ thanh lửa quay đi. Tỉ lệ chết ở Z5: mới 89/177 (0,50), cũ 113/197 (0,57).
+- Nhánh cũ đi xa hơn một chút theo x trung bình (1.278 so với 1.201), nhưng gần như không qua được Bowser.
+
+**Đọc kết quả.**
+1. **Có chuyển kỹ năng, nhưng chỉ ở những đoạn giống hệt 1-4.**
+   - Đầu màn (hố 1, hố 2, hố 3): nhánh mới qua ngay. Nhánh cũ mất khoảng 100 nghìn bước mới qua (Z1 0,35, Z4 0,98 ở 1/3 đầu); $q$ ở 25–50k là 0,40 so với 0,19.
+   - Cuối màn (Bowser): 0,44 so với 0,04 khi chấm. Đây là tín hiệu chuyển giao rõ nhất.
+2. **Vật cản mới thì kỹ năng cũ không giúp gì.**
+   - Hành lang thấp có thanh lửa (Z5) chặn cả hai mạng như nhau khi chấm.
+   - Lúc học, nhánh mới đứng yên ở Z5 khoảng 200 nghìn bước (0,77 → 0,78), trong khi nhánh cũ giảm được xuống 0,39.
+   - Một khả năng là entropy: nhánh mới giảm entropy chính sách sớm (0,08–0,09 từ 45k tới 170k), còn nhánh cũ lên tới 0,43 ở 168k khi đang tiến. Tức là mạng đã "tự tin" thì khám phá ít hơn ở vật cản mới. Đây mới là giả thuyết, chưa kiểm.
+3. **Theo luật chốt trước:** không nhánh nào tới 0,3, nên không tính được tỉ số; chấm cuối chênh 0,07, dưới mức 0,15. Không lọt vào nhánh "kỹ năng nhóm có thật" hay "< 1,3", tức là **ở giữa**. Luật nói: hỏi Dũng có chạy seed 2 không.
+4. **Hệ quả cho kế hoạch học theo nhóm.**
+   - Phần tiết kiệm được bằng chi phí của các đoạn giống hệt màn đã học. Ở đây là khoảng 100 nghìn bước ở đầu màn, cộng đoạn Bowser.
+   - Chi phí của một màn mới trong nhóm nằm chủ yếu ở các vật cản mới. Ở 6-4, phần đó trên 300 nghìn bước với cả hai mạng.
+   - Vì vậy "học một màn của nhóm thì các màn cùng nhóm rẻ hẳn" không đúng với 6-4. Lợi có thật nhưng nhỏ so với chi phí của màn.
+
+## 13. Phương án A: mạng mở rộng, 8/8 + 2-1 với γ riêng (3/12/2026; ghi trước khi chạy; chờ Dũng duyệt số bước)
+
+**Vì sao.** Dũng chọn quay lại phương án A/B (cuối Mục 11, sau phép đo 6-4 ở Mục 12).
+- A là học tiếp mạng 8/8, nên vượt trần 10M: mạng của A tính riêng là "mạng mở rộng", không thay mạng 8/8.
+- Chặng đầu của A cũng là phép thử cơ chế cho B, tức chạy lại trong trần với 9 màn: **γ riêng từng màn** có cho 2-1 học được bức tường mà không kéo 5-2, 5-1 xuống không.
+- Ở phép thử 1 (γ 0,97 cho mọi màn), 5-2 mất 20 điểm và 5-1 mất 15 điểm. Phép thử đó không tách được nguyên nhân là γ hay là 6 màn mới cùng chen vào.
+
+**Mã mới: `algo.per_level` (mục 7 ở đầu `mario_ppo/train_joint.py`).**
+- Mỗi bước dùng γ, λ của màn đang chơi ở bước đó (`gae_per_step`).
+- Thưởng của màn i nhân $(1-\gamma_i)/(1-\gamma)$, để giá trị mọi màn cùng một thang: critic và phép chuẩn hóa lợi thế dùng chung.
+- Khi một môi trường đổi màn ở lượt mới, lợi thế không truyền qua ranh giới lượt.
+- Không có khóa này thì đi đúng nhánh `compute_gae` cũ.
+- Bài kiểm mới ở `tests_group/test_train_joint.py`:
+  - γ không đổi cho đúng `compute_gae`;
+  - mỗi cột cho đúng `compute_gae` với γ của nó;
+  - đổi màn giữa đoạn thu không làm lẫn hai lượt;
+  - hệ số thưởng 0,3 cho γ 0,97;
+  - báo lỗi cấu hình sai;
+  - một lượt học tí hon chạy hết và lưu γ trong checkpoint.
+- Đầu vào của mạng không đổi: γ chỉ dùng khi tính lợi thế lúc học. Đây là đổi siêu tham số, được phép theo đề bài Mục 3.4.
+- Ghi chú: `test_single_level_gives_the_same_numbers_as_train` và `test_allocation_run_logs_the_split_and_keeps_progress_columns` lúc qua lúc trượt, **cả với mã đã commit** (2/4 và 2/6 lần trượt ở bản HEAD; mã mới 6/6 lần qua bài thứ hai). Hai lượt học tí hon cùng cấu hình không luôn cho cùng con số, nên đây không phải lỗi do `per_level`.
+
+**Điểm xuất phát của 2-1 (đo lại 3/12/2026).** Mạng 8/8 chấm trên 2-1, mỗi seed 100 lượt (tệp `runs/more-levels/eight-from-old-4m/eval/100-seed{7,11}_009998336_2-1.json`, ảnh ở `eval/look-2-1/`):
+
+| | Mạng 8/8 (seed 7 / 11) | Lượt 8 màn cũ ở 1,90M (seed 7) | ở 4,0M, chỗ tách nhánh (seed 7 / 11) | ở 6,30M | ở 9,998M |
+|---|---|---|---|---|---|
+| Chạm cờ /100 | 0 / 0 | 0 | 0 / 0 | 8 | 2 |
+| x trung bình | 994 / 939 | 1.414 | 1.701 / 1.780 | 2.045 | 2.790 |
+| Tới x ≥ 1.400 | 21 / 21 | 54 | – | 78 | 97 |
+| Tới x ≥ 3.000 (bức tường) | 0 / 1 | 0 | – | 11 | 75 |
+
+- **Mạng 8/8 đã quên phần lớn 2-1:** 6M bước không học 2-1 đưa x từ khoảng 1.740 về 970. Nó đứng sau cả lượt cũ ở 1,9M.
+- Lượt chết dồn ở đầu màn: x 600–799 chiếm 44/100 lượt, do nhóm Goomba ở x ≈ 640 và đáp trúng cây ăn thịt trên ống ở x ≈ 730.
+- Vì vậy con số "+1,5M thì 2-1 ≥ 0,6" mình nói trước đây là quá lạc quan. Phép thử 1 bắt đầu từ mạng mà 75% số lượt đã tới tường; mạng 8/8 thì không lượt nào tới.
+
+**Chi phí của 2-1 (bước riêng, γ 0,97).**
+- Giai đoạn 1, học lại đầu màn tới khoảng x 2.000 và bắt đầu tới tường. Ở lượt cũ (γ 0,9, học chung) đoạn từ x 1.414 lên 2.045 tốn khoảng 800k bước riêng. Học lại thường nhanh hơn học lần đầu, và γ 0,97 giúp cả khe ống ở x 2.000–2.099 (chỗ Mario đứng tới hết giờ). Ước **0,3–0,6M**.
+- Giai đoạn 2, qua tường và phần còn lại tới 0,8. Từ trạng thái 6,30M, nhánh chỉ học 2-1 với γ 0,97 được 17/100 sau 0,5M, 62/100 sau 1,0M, 78/100 sau 1,5M (hai seed tương tự). Từ trạng thái 10M (75% tới tường), phép thử 1 được 79/200 sau 137k. Ước **0,5–1,2M**.
+- **Tổng khoảng 0,8–1,8M bước riêng, trung tâm khoảng 1,3M.**
+
+**Cấu hình** `configs/group-8-plus-2-1-per-level-gamma.yaml`; thư mục `runs/more-levels/plus-2-1-per-level-gamma`.
+
+| Thông số | Giá trị | Vì sao |
+|---|---|---|
+| Màn | 8 màn của mạng 8/8 + 2-1 | |
+| Môi trường | 18 × 256 = 4.608 mẫu mỗi lần cập nhật | 9 màn: `num_envs` phải chia hết cho 9 (như lượt 9 màn) |
+| γ, λ | 0,9 / 1,0 cho 8 màn cũ; **2-1: 0,97 / 0,95**, thưởng × 0,3 | 8 màn cũ giữ đúng cấu hình đã học; 2-1 như nhánh γ 0,97 và phép thử 1 |
+| Tốc độ học | luật KL (mục tiêu 0,02), trần thật 4,0e-4 ở đầu, giảm tuyến tính về 0 ở 13.998.080 | Như phép thử 1, đã dùng khi nối tiếp một mạng 10M; giảm về 0 để chính sách cuối ổn định khi chấm |
+| Entropy | 0,010 ở đầu, giảm về 0,001 | Như phép thử 1 |
+| Chia bước | target 0,9, sàn 0,05, trần 0,45 | Lúc đầu: 2-1 0,45; 5-2 0,15; 3-1 0,10; năm màn còn lại 0,05 mỗi màn. Sàn 0,05 gần mức 0,06 ở chặng cuối của lượt 8/8 |
+| Mẹo, thưởng | như lượt 8/8 | |
+| Tổng bước | **+3.999.744** (868 lần cập nhật), tới 13.998.080 | Đủ cho khoảng 1,8M bước riêng của 2-1, tức mức trên của khoảng ước |
+| Chặng 1 | **+1.502.208**, dừng cứng ở 11.500.544 | Kiểm theo luật dưới đây trước khi chi phần còn lại |
+
+**Dự đoán ghi trước.**
+- **Ở 11.500.544** (2-1 có khoảng 0,68M bước riêng; số lúc học):
+  - 2-1: x trung bình 1.800–2.600; 20–60% số lượt tới x ≥ 3.000; chạm cờ lúc học 0,05–0,30.
+  - 8 màn cũ: 1-1, 3-2, 4-1, 6-1, 1-4 ≥ 0,85; 5-1 0,80–0,92; 3-1 0,75–0,90; 5-2 0,70–0,88 (dễ tụt nhất, như ở phép thử 1).
+- **Ở 13.998.080** (chấm 100 lượt seed 7 + 100 lượt seed 11 mỗi màn):
+  - 2-1 khoảng 0,75 (0,5–0,9); P(2-1 ≥ 0,8) khoảng 45%.
+  - P(8 màn cũ đều ≥ 0,8) khoảng 60–70%.
+  - **P(9/9) khoảng 30%.** Khả năng nhất là 8/9: hoặc 2-1 dưới 0,8, hoặc 5-2/3-1 tụt.
+- **Thời gian:** khoảng 250 bước/giây trên GPU. Chặng 1 khoảng 1 giờ 40 phút. Cả lượt khoảng 4 giờ 25 phút, cộng khoảng 15 phút chấm 9 màn × 200 lượt.
+
+**Luật ở 11.500.544 (chốt trước; dùng số lúc học, không chấm checkpoint giữa lượt).**
+- **Đi tiếp tới 13.998.080** nếu cả hai điều sau đúng:
+  - (a) 2-1 đang tiến: trong 300 lượt 2-1 cuối, ≥ 25% số lượt tới x ≥ 3.000, hoặc chạm cờ lúc học ≥ 0,10;
+  - (b) không màn cũ nào có chạm cờ lúc học (100 lượt gần nhất) dưới 0,70.
+- **(a) sai:** dừng. 2-1 đắt hơn mô hình trên; báo lại và đề xuất hướng khác.
+- **(b) sai:** dừng và báo. Hướng sửa có thể là nâng sàn.
+- **Cho B:** nếu ở 11.500.544 chạm cờ lúc học của 2-1 đã ≥ 0,30, tức 2-1 rẻ hơn mức trung tâm 1,3M, thì B (9 màn trong trần, nhánh từ 4M cũ, nơi 2-1 còn ở x khoảng 1.740) đáng chạy. Theo phép phát lại ở Mục 6, B chỉ có khoảng 1,5M bước dư cho 2-1.
+
+**Đúng luật đề.**
+- Nối tiếp checkpoint của nhóm (đề bài Mục 3.4).
+- Mẹo chỉ ở trong `if not eval_mode:`; `evaluate.py` không đổi; mạng chỉ nhận khung hình.
+- `check_rules.sh` chạy trước mỗi chặng (`start_more_levels.sh` tự chạy) và sau lượt.
+- Trước khi nộp hay báo cáo mạng này phải commit `train_joint.py`, cấu hình và bài kiểm (Quy định 3.5.4).

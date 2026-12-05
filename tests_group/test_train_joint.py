@@ -280,3 +280,80 @@ def test_lr_control_cap_final_keeps_a_floor_under_the_cap(tmp_path):
 
     with pytest.raises(ValueError):  # trần cuối lớn hơn lr_max
         train_joint(_tiny_cfg(tmp_path, "bad-cap", levels=["1-1"], algo={"lr_control": dict(ctl, cap_final=5e-4)}))
+
+
+def _gae_inputs(T=9, N=3, seed=0):
+    g = torch.Generator().manual_seed(seed)
+    rewards, values = torch.randn(T, N, generator=g), torch.randn(T, N, generator=g)
+    terminated = (torch.rand(T, N, generator=g) < 0.15).float()
+    truncated = ((torch.rand(T, N, generator=g) < 0.15).float()) * (1 - terminated)
+    final_values = torch.randn(T, N, generator=g) * truncated
+    return rewards, values, terminated, truncated, final_values, torch.randn(N, generator=g)
+
+
+def test_gae_per_step_matches_compute_gae_with_constant_gamma():
+    from mario_ppo.ppo import compute_gae
+    from mario_ppo.train_joint import gae_per_step
+    inputs = _gae_inputs()
+    T, N = inputs[0].shape
+    adv, ret = gae_per_step(*inputs, torch.full((T, N), 0.9), torch.full((T, N), 1.0))
+    adv0, ret0 = compute_gae(*inputs, 0.9, 1.0)
+    assert torch.allclose(adv, adv0, atol=1e-6) and torch.allclose(ret, ret0, atol=1e-6)
+
+
+def test_gae_per_step_uses_each_columns_gamma_and_keeps_episodes_apart():
+    from mario_ppo.ppo import compute_gae
+    from mario_ppo.train_joint import gae_per_step
+    rewards, values, term, trunc, final, last = _gae_inputs(T=10, N=3, seed=1)
+    params = [(0.9, 1.0), (0.97, 0.95), (0.99, 0.9)]
+    gamma = torch.tensor([p[0] for p in params]).expand(10, 3).clone()
+    lam = torch.tensor([p[1] for p in params]).expand(10, 3).clone()
+    adv, _ = gae_per_step(rewards, values, term, trunc, final, last, gamma, lam)
+    for n, (g, l) in enumerate(params):  # mỗi cột như compute_gae với γ, λ vô hướng của nó
+        one, _ = compute_gae(rewards[:, n:n + 1], values[:, n:n + 1], term[:, n:n + 1], trunc[:, n:n + 1],
+                             final[:, n:n + 1], last[n:n + 1], g, l)
+        assert torch.allclose(adv[:, n:n + 1], one, atol=1e-6)
+
+    # một môi trường đổi màn ở lượt mới: lượt cũ (t < 4, γ 0,9) kết thúc ở t = 3; lượt mới dùng γ 0,97, λ 0,95
+    term[:, 0], trunc[:, 0] = 0.0, 0.0
+    term[3, 0] = 1.0
+    gamma[:4, 0], lam[:4, 0], gamma[4:, 0], lam[4:, 0] = 0.9, 1.0, 0.97, 0.95
+    adv, _ = gae_per_step(rewards, values, term, trunc, final, last, gamma, lam)
+    col = lambda x: x[:, :1]
+    old, _ = compute_gae(col(rewards)[:4], col(values)[:4], col(term)[:4], col(trunc)[:4], col(final)[:4],
+                         torch.zeros(1), 0.9, 1.0)
+    new, _ = compute_gae(col(rewards)[4:], col(values)[4:], col(term)[4:], col(trunc)[4:], col(final)[4:],
+                         last[:1], 0.97, 0.95)
+    assert torch.allclose(col(adv)[:4], old, atol=1e-6) and torch.allclose(col(adv)[4:], new, atol=1e-6)
+
+
+def test_level_gae_params_defaults_reward_scale_and_validation():
+    from mario_ppo.train_joint import level_gae_params
+    algo = OmegaConf.create({"gamma": 0.9, "gae_lambda": 1.0,
+                             "per_level": {"2-1": {"gamma": 0.97, "gae_lambda": 0.95}}})
+    gamma, lam, scale = level_gae_params(["1-1", "2-1"], algo)
+    assert np.allclose(gamma, [0.9, 0.97]) and np.allclose(lam, [1.0, 0.95])
+    assert np.allclose(scale, [1.0, 0.3])  # (1 − 0,97) / (1 − 0,9): giá trị của 2-1 cùng thang với các màn khác
+    gamma, lam, scale = level_gae_params(["1-1"], OmegaConf.create({"gamma": 0.9, "gae_lambda": 1.0}))
+    assert np.allclose(gamma, [0.9]) and np.allclose(lam, [1.0]) and np.allclose(scale, [1.0])
+    for bad in ({"5-2": {"gamma": 0.97}},              # màn không học
+                {"2-1": {"gamma": 0.97, "lr": 1e-4}},  # khóa lạ
+                {"2-1": {"gamma": 1.0}},               # γ ngoài (0, 1)
+                {"2-1": {"gae_lambda": 1.2}}):         # λ ngoài [0, 1]
+        with pytest.raises(ValueError):
+            level_gae_params(["1-1", "2-1"], OmegaConf.create({"gamma": 0.9, "gae_lambda": 1.0, "per_level": bad}))
+
+
+def test_per_level_run_finishes_and_keeps_its_gamma_in_the_checkpoint(tmp_path):
+    # Hai lượt học tí hon với cùng cấu hình không cho cùng con số ở mọi lần chạy (test_single_level_... cũng lúc qua
+    # lúc trượt với mã đã commit), nên ở đây không so số giữa hai lượt; phần tính toán đã kiểm ở ba bài trên.
+    from mario_ppo.train_joint import train as train_joint
+    base = dict(levels=["1-1", "4-1"], allocation={"floor": 0.1, "cap": 0.9, "min_episodes": 1})
+    own = train_joint(_tiny_cfg(tmp_path, "own", **base, algo={"per_level": {"4-1": {"gamma": 0.97, "gae_lambda": 0.95}}}))
+    rows = _rows(own)
+    assert int(rows[-1]["global_step"]) == 256
+    assert all(np.isfinite(float(r["value_loss"])) and np.isfinite(float(r["policy_loss"])) for r in rows)
+    ck = torch.load(own / "checkpoints" / "step_000000256.pt", weights_only=False)
+    assert ck["config"]["algo"]["per_level"]["4-1"]["gamma"] == 0.97
+    with pytest.raises(ValueError):  # màn không học: báo lỗi trước khi mở môi trường
+        train_joint(_tiny_cfg(tmp_path, "bad", **base, algo={"per_level": {"5-2": {"gamma": 0.97}}}))

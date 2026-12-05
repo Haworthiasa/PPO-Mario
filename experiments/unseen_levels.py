@@ -40,6 +40,10 @@ OTHER_NETS = [
     {"name": "mạng chuyên 2-3, bước 2.801.664", "short": "chuyên 2-3", "trained": ["2-3"],
      "other": "runs/2-3/from-scratch-3m/eval/eval-on-{level}/20-seed2026_002801664.json",
      "own": "runs/2-3/from-scratch-3m/eval/20-seed2026_002801664.json"},
+    {"name": "mạng 8 màn cũ (có 2-1), bước 9.998.336", "short": "8 màn cũ",
+     "trained": ["1-1", "2-1", "3-1", "3-2", "4-1", "5-1", "5-2", "6-1"],
+     "other": "runs/8-levels/from-scratch-10m/eval/inside-network-009998336/unseen-levels/{level}.json",
+     "own": "runs/8-levels/from-scratch-10m/eval/step-009998336-20ep-seed2026/{level}.json"},
 ]
 
 
@@ -84,17 +88,20 @@ def flag_positions():
         return {r["level"]: int(r["x"]) for r in csv.DictReader(f) if r["flag_reached"] == "1"}
 
 
-def build_tables(ckpt, out, episodes, seed):
+def build_tables(ckpt, out, episodes, seed, label=None):
     trained = trained_levels(ckpt)
+    first = label or f"{len(trained)} màn"
+    # Bỏ mạng so sánh trùng với chính checkpoint này (tệp của nó nằm ngay trong --out-dir)
+    nets = [n for n in OTHER_NETS if (ROOT / n["other"]).parent.resolve() != (ROOT / out).resolve()]
     step = int(Path(ckpt).stem.split("_")[-1])
-    this_name = f"mạng {len(trained)} màn, bước " + f"{step:,}".replace(",", ".")
+    this_name = f"mạng {first}, bước " + f"{step:,}".replace(",", ".")
     flags = flag_positions()
     unseen = [lv for lv in ALL_LEVELS if lv not in trained]
     rows = []
     for level in unseen:
         r = read_result(out / f"{level}.json", episodes, seed)
-        rows.append({"level": level, "net": this_name, "short": f"{len(trained)} màn", "trained_here": False, **(r or {})})
-        for net in OTHER_NETS:
+        rows.append({"level": level, "net": this_name, "short": first, "trained_here": False, **(r or {})})
+        for net in nets:
             own = level in net["trained"]
             r = read_result((net["own"] if own else net["other"]).format(level=level), episodes, seed)
             rows.append({"level": level, "net": net["name"], "short": net["short"], "trained_here": own, **(r or {})})
@@ -116,7 +123,7 @@ def build_tables(ckpt, out, episodes, seed):
           f"đã học ({', '.join(trained)}) không có ở đây.",
           "\"% màn\" = x chia cho x của cờ theo `runs/level-lengths/level-lengths.csv`; dấu – là màn không đo được cờ "
           "(kết thúc bằng ống hoặc mê cung).", ""]
-    shorts = [f"{len(trained)} màn"] + [n["short"] for n in OTHER_NETS]
+    shorts = [first] + [n["short"] for n in nets]
     md += ["## Bảng tổng: x trung bình (trong ngoặc là x xa nhất)", "",
            "| Màn | x cờ | " + " | ".join(shorts) + " |", "|---|---|" + "---|" * len(shorts)]
     for level in unseen:
@@ -135,7 +142,7 @@ def build_tables(ckpt, out, episodes, seed):
     md += ["## Mỗi mạng đi được bao nhiêu phần màn (chỉ các màn đo được x của cờ, chỉ các màn mạng đó chưa học)", "",
            "| Mạng | Số màn | Lượt chạm cờ | Trung bình của (x trung bình / x cờ) | Trung bình của (x xa nhất / x cờ) | "
            "Lớn nhất của (x xa nhất / x cờ) |", "|---|---|---|---|---|---|"]
-    for short, name in [(f"{len(trained)} màn", this_name)] + [(n["short"], n["name"]) for n in OTHER_NETS]:
+    for short, name in [(first, this_name)] + [(n["short"], n["name"]) for n in nets]:
         rs = [r for r in rows if r["short"] == short and "mean_x" in r and not r["trained_here"] and r["level"] in flags]
         if rs:
             md.append(f"| {name} | {len(rs)} | {sum(r['flags'] for r in rs)}/{sum(r['episodes'] for r in rs)} | "
@@ -145,12 +152,11 @@ def build_tables(ckpt, out, episodes, seed):
     md.append("")
 
     # So từng cặp trên những màn mà cả hai mạng đều có số và đều chưa học
-    first = f"{len(trained)} màn"
     md += [f"## So từng cặp: mạng {first} với từng mạng khác, trên các màn cả hai đều chưa học và đều đã chấm", "",
            "| Mạng so sánh | Số màn chung | Mạng " + first + " xa hơn (x trung bình) | Hòa (chênh dưới 50) | "
            "Trung bình của x trung bình: " + first + " / mạng kia | Trung bình của x xa nhất: " + first + " / mạng kia |",
            "|---|---|---|---|---|---|"]
-    for net in OTHER_NETS:
+    for net in nets:
         pairs = []
         for level in unseen:
             mine = next(r for r in rows if r["level"] == level and r["short"] == first)
@@ -188,6 +194,7 @@ def main(argv=None):
     p.add_argument("--episodes", type=int, default=20)
     p.add_argument("--seed", type=int, default=2026)
     p.add_argument("--jobs", type=int, default=2, help="số tiến trình chấm chạy song song")
+    p.add_argument("--label", default=None, help="tên ngắn của mạng này trong bảng (mặc định: \"<số màn> màn\")")
     p.add_argument("--tables-only", action="store_true", help="không chấm, chỉ dựng bảng từ các tệp JSON đã có")
     args = p.parse_args(argv)
 
@@ -196,7 +203,7 @@ def main(argv=None):
     if not args.tables_only:
         unseen = [lv for lv in ALL_LEVELS if lv not in trained_levels(args.ckpt)]
         evaluate_missing(args.ckpt, unseen, out, args.episodes, args.seed, args.jobs)
-    build_tables(args.ckpt, out, args.episodes, args.seed)
+    build_tables(args.ckpt, out, args.episodes, args.seed, args.label)
 
 
 if __name__ == "__main__":
