@@ -156,5 +156,25 @@ python -m mario_ppo.plot runs/1-1/<run>                            # ghi runs/1-
 python -m mario_ppo.evaluate --ckpt <ckpt> --level 1-1 --episodes 100 --seed 7   # đánh giá kỹ để chọn checkpoint
 ```
 
+**Chạy lại trên máy mới (clone từ GitHub).** Đã thử ngày 05/12/2026 trên một bản clone sạch của `main`, cài đúng
+các lệnh ở mục Cài đặt (Python 3.12, torch CPU): `tests/` qua 35/35, `tests_group/` qua 26–27/27, và chấm lại ba tệp
+`.pt` nộp bằng lệnh của đề ra đúng từng lượt như `submission/ket-qua-*.json` (20/20, 19/20, 18/20). Cần biết:
+- Kiểm tra chập chờn trong `tests_group/`: khi chạy cả bộ, `test_single_level_gives_the_same_numbers_as_train`
+  (so `train_joint.py` với `train.py` của thầy đến từng số) đôi khi lệch ở chữ số thứ tư của `policy_loss` hoặc
+  `value_loss`, và `test_allocation_run_logs_the_split_and_keeps_progress_columns` từng hỏng một lần khi máy bận.
+  Chạy riêng từng bài thì qua. Chưa tìm ra nguyên nhân; việc này không đụng tới mạng nộp, vì chấm lại vẫn ra đúng
+  từng lượt.
+- Trên GitHub chỉ có ba tệp `.pt` nộp (`submission/1-1.pt`, `4-1.pt`, `2-3.pt`, mỗi tệp khoảng 20 MB), nên clone
+  về là chấm lại được ngay. Mọi checkpoint khác (`checkpoints/` của từng lượt, kể cả checkpoint 1.843.200 mà chặng
+  2 của 2-3 nạp) không có trên GitHub; muốn có thì huấn luyện lại bằng các lệnh trên.
+- Các cấu hình nộp ghi `device: cuda`. Máy không có GPU (hoặc cài torch bản CPU) phải thêm `device=cpu` vào lệnh,
+  nếu không sẽ báo `Torch not compiled with CUDA enabled`. Chạy trên CPU khoảng 110–120 bước/giây thay vì 245–265,
+  và con số có thể lệch chút ít so với GPU (đề cho phép sai khác do ngẫu nhiên).
+- Chặng 2 của 2-3 nạp `runs/2-3/tuning/batch2048-restart-1.84m-seed1/checkpoints/step_001843200.pt`, nên phải
+  chạy chặng 1 trước, đúng `run_dir` như lệnh trên.
+- Chạy lại vào đúng `run_dir` cũ sẽ ghi đè `config.yaml` và nối thêm dòng vào `progress.csv`, `episodes.csv` đã
+  commit của lượt đó (hai lần chạy lẫn vào nhau). Nên xóa thư mục đó trước, hoặc đổi `run_dir` (chặng 2 của 2-3 thì
+  đổi thêm `resume=` cho khớp).
+
 Checkpoint trong `legacy/runs/` được huấn luyện với khung hình xử lý khác (không lấy max hai khung cuối), nên
 chấm bằng `evaluate.py` của thầy chỉ đạt 0/20 ở màn 1-1. Mọi checkpoint nộp phải huấn luyện lại bằng kho mã này.

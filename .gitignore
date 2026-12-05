@@ -12,6 +12,8 @@ checkpoints/
 runs/**/videos/
 runs/**/*.log
 *.pt
+# Ngoại lệ: ba checkpoint nộp (mỗi tệp khoảng 20 MB), để clone về là chấm lại được ngay.
+!submission/*.pt
 *.mp4
 # Ngoại lệ: hai video chấm của bản nộp (mỗi tệp khoảng 0,2 MB), README trỏ tới chúng.
 !submission/*.mp4

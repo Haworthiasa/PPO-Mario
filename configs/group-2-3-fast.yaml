@@ -1,5 +1,6 @@
-# Cấu hình nộp của màn 2-3 từ 29/11/2026, chặng 1 trên 2 (submission/2-3.pt = runs/2-3/tuning/cont-gamma95-2.46m-seed1,
-# bước 2.457.600; chặng 2 là configs/group-2-3-fast-cont.yaml).
+# Cấu hình nộp của màn 2-3 từ 29/11/2026, chặng 1 trên 2. Từ 05/12/2026 submission/2-3.pt =
+# runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1, bước 2.457.600; chặng 2 là configs/group-2-3-fast-sharp-cont.yaml
+# (từ 29/11 tới 05/12/2026 là configs/group-2-3-fast-cont.yaml).
 #
 # Chặng 1 học từ đầu 1.843.200 bước. Là configs/group-2-3-tuning.yaml cộng các khóa của lượt C (docs/optimize-1-1.md,
 # Mục 23–24), seed 1. Giống từng khóa với runs/2-3/tuning/batch2048-restart-1.84m-seed1/config.yaml, trừ run_dir.
