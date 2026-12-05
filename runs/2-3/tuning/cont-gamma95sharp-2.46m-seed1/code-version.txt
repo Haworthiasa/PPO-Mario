@@ -1,0 +1,123 @@
+7fb29d9920eb8fcad2561ca3c5597c5ef145f564
+ M mario_ppo/train_joint.py
+?? configs/group-6-4-skill-probe.yaml
+?? configs/group-8-plus-2-1-per-level-gamma.yaml
+diff --git a/mario_ppo/train_joint.py b/mario_ppo/train_joint.py
+index d2c0a10..9a2c95a 100644
+--- a/mario_ppo/train_joint.py
++++ b/mario_ppo/train_joint.py
+@@ -44,6 +44,17 @@ train.py:
+      Lý do và số đo ở docs/config-math.md, Mục 1: KL ≈ S · lr² với độ nhạy S tăng 8–56 lần trong một lượt, nên lịch
+      tuyến tính cho bước quá ngắn ở đầu lượt. Khi bật khóa này, hệ số entropy (kể cả lịch ent_coef_final) tính thẳng từ
+      bộ đếm bước, vì scheduled_ent_coef trong ppo.py suy bước ngược từ tốc độ học và không còn đúng.
++  7. Khóa tùy chọn `algo.per_level` (mặc định không có = mọi màn dùng algo.gamma, algo.gae_lambda): γ và λ riêng cho
++     từng màn khi tính GAE, ví dụ để 2-1 nhìn xa (γ 0,97) mà các màn khác giữ γ 0,9:
++         algo:
++           gamma: 0.9
++           gae_lambda: 1.0
++           per_level:
++             "2-1": {gamma: 0.97, gae_lambda: 0.95}
++     Mỗi bước dùng γ, λ của màn đang chơi ở bước đó (gae_per_step). Thưởng của màn i nhân với
++     (1 − γ_i) / (1 − algo.gamma) trước khi tính GAE, để giá trị của mọi màn cùng một thang (với thưởng không đổi r,
++     V = r / (1 − γ) giữ nguyên), vì critic và phép chuẩn hóa lợi thế dùng chung cho mọi màn. Nhật ký lợi tức
++     (ep_return, episodes.csv) vẫn là thưởng chưa nhân. Lý do ở docs/more-levels.md, Mục 13.
+ 
+ Mạng không được báo đang ở màn nào: đầu vào vẫn chỉ là khung hình (Quy định 3.5). `info` chỉ dùng để ghi nhật ký.
+ Với `levels` chỉ có một màn, tệp này cho đúng các con số của train.py (bài kiểm tra tests_group/test_train_joint.py).
+@@ -195,6 +206,50 @@ def kl_controlled_lr(lr, kl, target, factor, lr_min):
+     return max(lr, lr_min)
+ 
+ 
++def level_gae_params(levels, algo):
++    """(γ, λ, hệ số thưởng) của từng màn theo `algo.per_level` (mục 7 ở đầu tệp), mỗi thứ một mảng theo thứ tự `levels`.
++
++    Màn không có trong per_level dùng algo.gamma, algo.gae_lambda và hệ số thưởng 1. Báo lỗi khi per_level có màn
++    không học, có khóa khác gamma/gae_lambda, hoặc γ ngoài (0, 1), λ ngoài [0, 1].
++    """
++    per_level = algo.get("per_level") or {}
++    per_level = {str(k): dict(v) for k, v in per_level.items()}
++    if set(per_level) - set(levels):
++        raise ValueError(f"algo.per_level có màn không học: {sorted(set(per_level) - set(levels))}")
++    gamma, lam = [], []
++    for level in levels:
++        entry = per_level.get(level, {})
++        if set(entry) - {"gamma", "gae_lambda"}:
++            raise ValueError(f"algo.per_level.{level}: chỉ nhận gamma, gae_lambda; nhận {sorted(entry)}")
++        g, l = float(entry.get("gamma", algo.gamma)), float(entry.get("gae_lambda", algo.gae_lambda))
++        if not (0.0 < g < 1.0 and 0.0 <= l <= 1.0):
++            raise ValueError(f"algo.per_level.{level}: cần 0 < gamma < 1, 0 <= gae_lambda <= 1; nhận {entry}")
++        gamma.append(g)
++        lam.append(l)
++    gamma, lam = np.array(gamma), np.array(lam)
++    return gamma, lam, (1.0 - gamma) / (1.0 - float(algo.gamma))
++
++
++def gae_per_step(rewards, values, terminated, truncated, final_values, last_value, gamma, lam):
++    """Như compute_gae của ppo.py, nhưng `gamma`, `lam` là tensor (T, N): bước t của môi trường n dùng γ, λ của màn
++    đang chơi ở bước đó. Lượt kết thúc hoặc bị cắt thì lợi thế không truyền qua (như compute_gae), nên khi một môi
++    trường đổi màn ở lượt mới, γ của màn mới không chạm vào lượt cũ. Với gamma, lam không đổi thì cho đúng kết quả
++    của compute_gae.
++    """
++    advantages = rewards.new_zeros(rewards.shape)
++    following_value = last_value
++    next_advantage = last_value.new_zeros(last_value.shape)
++    for t in reversed(range(rewards.shape[0])):
++        alive = 1.0 - terminated[t]
++        cut = truncated[t]
++        v_next = cut * final_values[t] + (1.0 - cut) * following_value
++        delta = rewards[t] + gamma[t] * alive * v_next - values[t]
++        next_advantage = delta + gamma[t] * lam[t] * alive * (1.0 - cut) * next_advantage
++        advantages[t] = next_advantage
++        following_value = values[t]
++    return advantages, advantages + values
++
++
+ def _make_vec_env(env_cfg, env_levels, seed, switch_levels=None):
+     """`switch_levels` (danh sách màn) bật LevelSwitchEnv: môi trường i bắt đầu ở env_levels[i] rồi đổi màn theo lượt."""
+     from mario_ppo.env import make_env
+@@ -268,7 +323,13 @@ def train(cfg):
+         lr_next = opt.param_groups[0]["lr"]  # a.lr, hoặc tốc độ học đã lưu trong optimizer khi nối tiếp
+         # Cấu hình cho ppo_update: hệ số entropy cố định ở giá trị tính từ bộ đếm bước (xem mục 6).
+         upd_base = {k: v for k, v in OmegaConf.to_container(a, resolve=True).items()
+-                    if k not in ("ent_coef_final", "lr_control")}
++                    if k not in ("ent_coef_final", "lr_control", "per_level")}
++    # γ, λ riêng từng màn (mục 7 ở đầu tệp); không có per_level thì đi đúng nhánh compute_gae cũ
++    per_level_on = bool(a.get("per_level"))
++    lvl_gamma, lvl_lam, lvl_scale = (torch.as_tensor(x, dtype=torch.float32) for x in level_gae_params(levels, a))
++    if per_level_on:
++        print("per-level GAE: " + ", ".join(f"{lv} gamma {float(g):g} lambda {float(l):g} reward x{float(c):.4g}"
++                                            for lv, g, l, c in zip(levels, lvl_gamma, lvl_lam, lvl_scale)), flush=True)
+ 
+     progress, evals = _CSV(run / "progress.csv"), _CSV(run / "evals.csv")
+     allocation = _CSV(run / "allocation.csv")
+@@ -286,6 +347,7 @@ def train(cfg):
+     b_obs = torch.zeros((T, N, *obs_shape), dtype=torch.uint8)
+     b_act = torch.zeros((T, N), dtype=torch.long)
+     b_logp, b_val, b_rew, b_term, b_trunc, b_final = (torch.zeros((T, N)) for _ in range(6))
++    b_lvl = torch.zeros((T, N), dtype=torch.long)  # chỉ số màn của từng bước (dùng khi bật per_level)
+     # (lợi tức thô, độ dài, x_pos, chạm cờ) của 100 lượt gần nhất, riêng từng màn
+     recent = {level: deque(maxlen=100) for level in levels}
+     next_ckpt = (global_step // cfg.checkpoint_every + 1) * cfg.checkpoint_every
+@@ -334,6 +396,9 @@ def train(cfg):
+                 next_obs, reward, term, trunc, info = envs.step(action.numpy())
+                 b_obs[t], b_act[t], b_logp[t], b_val[t] = obs, action, logp, value
+                 b_rew[t] = torch.as_tensor(reward, dtype=torch.float32)
++                if per_level_on:  # màn của bước t là màn đang chơi trước khi môi trường tự reset sang lượt mới
++                    b_lvl[t] = torch.as_tensor(playing, dtype=torch.long)
++                    b_rew[t] *= lvl_scale[b_lvl[t]]
+                 b_term[t] = torch.as_tensor(term, dtype=torch.float32)
+                 b_trunc[t] = torch.as_tensor(np.logical_and(trunc, ~term), dtype=torch.float32)
+                 level_steps += np.bincount(playing, minlength=len(levels))
+@@ -377,7 +442,11 @@ def train(cfg):
+                 envs.call_async("prepare_restart_chains")
+ 
+             # ---- lợi thế (riêng từng môi trường) + cập nhật trên mẫu trộn của mọi màn ----
+-            adv, ret = compute_gae(b_rew, b_val, b_term, b_trunc, b_final, last_value, a.gamma, a.gae_lambda)
++            if per_level_on:
++                adv, ret = gae_per_step(b_rew, b_val, b_term, b_trunc, b_final, last_value,
++                                        lvl_gamma[b_lvl], lvl_lam[b_lvl])
++            else:
++                adv, ret = compute_gae(b_rew, b_val, b_term, b_trunc, b_final, last_value, a.gamma, a.gae_lambda)
+             model.train()
+             batch = {"obs": b_obs.reshape(T * N, *obs_shape), "actions": b_act.reshape(-1),
+                      "old_logp": b_logp.reshape(-1), "old_values": b_val.reshape(-1),

@@ -1807,3 +1807,392 @@ Câu hỏi: ở cùng 2,46M bước, γ cao hơn có giảm thêm lỗi do lấy
 - Mới có một seed huấn luyện cho mọi lượt nối.
 
 Nguồn của bảng ở Mục 27.2: [François-Lavet 2015](https://arxiv.org/abs/1512.02011), [OpenAI Five](https://openai.com/index/openai-five), [PopArt](https://arxiv.org/abs/1602.07714), [RUDDER](https://arxiv.org/abs/1806.07857), [Salimans và Chen 2018](https://arxiv.org/abs/1812.03381), [Go-Explore](https://www.nature.com/articles/s41586-020-03157-9), [Prioritized Level Replay](https://arxiv.org/abs/2010.03934), [Phasic Policy Gradient](https://arxiv.org/abs/2009.04416), [Procgen](https://arxiv.org/abs/1912.01588), [CoinRun](https://arxiv.org/abs/1812.02341), [RAD](https://arxiv.org/abs/2004.14990), [What Matters in On-Policy RL](https://arxiv.org/abs/2006.05990).
+
+## 29. Từ 0,875 lên 0,90–0,95 ở 2-3: chạy tiếp hay chạy lại (ghi 04/12/2026, trước khi chạy)
+
+Mạng đang nộp là D8 (`runs/2-3/tuning/cont-gamma95-2.46m-seed1`, bước 2.457.600): Y 0,875, 10 seed × 20 lượt 179/200, seed 2026 19/20. Câu hỏi: nên học tiếp từ D8 hay học lại từ đầu, và đổi gì để lên 0,90–0,95.
+
+### 29.1. Số đo: mạng đã biết đường, chỉ chưa chắc tay
+
+`experiments/temperature_sweep.py` chạy đúng như `evaluate.py` (NOOP 0..30 từ seed, `torch.manual_seed(seed)`, reset với seed + i) nhưng lấy mẫu từ p^(1/T). Ở T = 1 nó cho đúng 88/100 và đúng từng vị trí chết như tệp chấm của `evaluate.py`. Tệp ở `runs/2-3/tuning/cont-gamma95-2.46m-seed1/eval/temperature/`.
+
+| T | Seed 7 | Seed 11 | Gộp | Entropy trên trạng thái đã đi qua | Xác suất bốc lệch khỏi hành động cao nhất |
+|---|---|---|---|---|---|
+| 1 (đúng cách đề chấm) | 88 | 87 | 175/200 (0,875) | 0,245 | 9,7% |
+| 0,75 | 98 | 93 | **191/200 (0,955)** | 0,180 | 7,1% |
+| 0,5 | 96 | 98 | **194/200 (0,97)** | 0,118 | 4,7% |
+| 0,35 | 97 | – | 97/100 | 0,079 | 3,2% |
+| 0,25 | 98 | – | 98/100 | 0,055 | 2,3% |
+| Luôn chọn cao nhất (Mục 28.4) | 30/31 | – | – | 0 | 0 |
+
+- **Kỹ năng đã có trong mạng.** Chỉ cần entropy giảm từ 0,245 xuống 0,18 (T 0,75) là Y lên 0,955; mọi mức entropy từ 0,055 tới 0,18 đều cho 93–98/100. Phần hỏng còn lại gần như toàn là do bốc trúng các hành động xác suất thấp (0,02–0,16) ở vài chỗ khó (Mục 28.4).
+- **Lượt hỏng ở T = 1 dồn vào ba chỗ cố định** (200 lượt seed 7 + 11, 25 lượt hỏng): x 2525–2553, cú nhảy lên bục cao (8 lượt); x 1944–1993, cuối đoạn cá (5); x 3223–3241 (4).
+- **Học thêm như D8 không làm mạng sắc hơn.** Trong chặng D8, hệ số entropy β đi 0,003 → 0,001 và entropy chỉ đi 0,30 → 0,25; đối chứng γ 0,9 và nhánh γ 0,97 cũng dừng ở 0,23–0,24. Vì vậy đường "chỉ thêm bước" tăng chậm (+0,02 mỗi 307.200 bước, Mục 28.8) và không chạm được tới mức 0,95.
+- **Không làm:** nhân logit của mạng nộp với 1/T sau khi học. Cách đó cho đúng con số ở T 0,75 mà không cần học, nhưng mạng nộp không còn là mạng do huấn luyện tạo ra, và tương đương đổi cách lấy mẫu của `evaluate.py` (Quy định 3.5). Mạng phải tự sắc lên qua huấn luyện.
+
+### 29.2. Vì sao lượt sắc D7 không giúp mà lần này kỳ vọng giúp
+
+D7 (Mục 25) làm sắc từ đầu lượt: β qua 0 ở 1,3M bước, khi mạng chưa học xong hố 2304–2592. Mạng khóa vào một cú nhảy sai (x 2461 bốn lần), và kỹ năng tụt (chọn cao nhất 27/31). Lần này mạng gốc đã đúng khi chọn cao nhất (30/31) và đạt 0,955–0,97 khi bớt đuôi phân phối, nên làm sắc ở chặng cuối là kéo cách lấy mẫu về gần cách chọn cao nhất vốn đã tốt. Đây cũng là bài học của D3–D12: đòn bẩy nào cũng có lợi nhất khi chính sách đã vững, tức ở chặng cuối.
+
+### 29.3. Tính β
+
+**Đo độ nhạy của entropy theo β.** D7 và C 1,84M chỉ khác lịch β. Tỉ số entropy của hai lượt theo hiệu β tại cùng bước:
+
+| Bước | Hiệu β (D7 − C) | Entropy D7 / C | ln(tỉ số) / hiệu β |
+|---|---|---|---|
+| 1,23M | −0,0036 | 0,302 / 0,435 | 101 |
+| 1,54M | −0,0045 | 0,209 / 0,317 | 92 |
+| 10% cuối | −0,0048 | 0,186 / 0,302 | 101 |
+
+Vậy ln H ≈ ln H_gốc + k·Δβ với k ≈ 100 (92–101), ở tốc độ học do luật KL giữ quanh 1e-4.
+
+**Chọn mức nhắm.** Theo Mục 29.1, entropy 0,055–0,18 đều cho 0,93–0,98. Nhắm giữa dải để có dư: H* ≈ 0,13. Gốc là chặng D8: β trung bình +0,002, entropy cuối 0,249. Δβ = ln(0,13/0,249)/100 = −0,0065, nên β ≈ +0,002 − 0,0065 ≈ −0,0045. Lấy β = −0,004 giữ cố định suốt chặng: dự đoán entropy cuối 0,12–0,16. Giữ cố định bằng `ent_coef = ent_coef_final = -0.004`, vì lịch β tính theo bộ đếm bước tổng (`train_joint.py`, dòng 384), nên một lịch giảm tuyến tính sẽ khởi đầu chặng ở giá trị khác.
+
+**Tốc độ học.** Giữ như D8: `lr_max` 8e-4, trần giảm tuyến tính về 0 theo `total_steps`. Với tổng 3.072.000 bước, trần đầu chặng = 8e-4 × (1 − 2,4576/3,072) = 1,6e-4 (D8: 2e-4); luật KL giữ tốc độ thật quanh 1,1e-4 như ở D8. Với chặng ngắn 307.200 bước, trần đầu chặng chỉ còn 8,9e-5, nên nâng `lr_max` lên 1,6e-3 để trần đầu chặng là 1,78e-4, và tăng |β| lên 0,005 vì thời gian ít hơn.
+
+Mọi thứ khác giữ như D8: γ 0,95, thưởng × 0,5, `failure_restart` như cũ, 16 × 128 mẫu, KL đích 0,02. β âm là siêu tham số của hàm mất mát (Mục 3.4 của đề); không đổi `env.py`, `evaluate.py`, đầu vào của mạng.
+
+### 29.4. Chạy tiếp hay chạy lại
+
+| | Chạy tiếp từ D8 | Chạy lại từ đầu |
+|---|---|---|
+| Kỹ năng | Đã có (chọn cao nhất 30/31; T ≤ 0,75: 0,955–0,97) | Phải học lại |
+| Số bước để về mức hiện tại | 0 | Khoảng 2,46M (khoảng 2,7 giờ GPU) |
+| Bằng chứng | γ 0,95 và làm sắc đều chỉ có lợi ở chặng cuối (Mục 28.7, 29.2) | Mọi lượt học từ đầu (D1–D7) dừng ở 0,55–0,865; cao nhất là lượt 3M bước (0,865), dưới D8 |
+| Thứ chỉ đổi được khi học lại | – | Kiến trúc mạng (IMPALA-CNN), bộ hành động, frame skip. Không có số đo nào chỉ ra cần đổi các thứ này: lệch lấy mẫu toàn là giữa các kiểu nhảy và chạy, nên bỏ hành động không chặn được (Mục 27.1) |
+
+Kết luận: **chạy tiếp**. Nếu vẫn muốn học lại thì công thức tối ưu là ba chặng như hiện có (C 1,84M → γ 0,95 → làm sắc), hoặc gộp hai chặng sau thành một (phương án B dưới đây), không có gì mới để đổi từ bước 0.
+
+### 29.5. Phương án và dự đoán (chốt trước)
+
+| Phương án | Nền | Bước thêm | Tổng bước | Khác chặng D8 | Dự đoán Y (seed 7 + 11) | Thời gian học |
+|---|---|---|---|---|---|---|
+| **S1 (khuyên)** | D8, bước 2.457.600 | 614.400 | 3.072.000 | β = −0,004 cố định | **0,93 (0,89–0,96)** | khoảng 40 phút |
+| S2 (ít bước) | D8, bước 2.457.600 | 307.200 | 2.764.800 | β = −0,005 cố định; `lr_max` 1,6e-3 | 0,92 (0,87–0,95) | khoảng 20 phút |
+| B (làm lại chặng 2) | C, bước 1.843.200 | 614.400 | 2.457.600 (bằng D8) | γ 0,95 và β = −0,004 cùng lúc | 0,90 (0,85–0,94) | khoảng 40 phút |
+| Không đổi gì, chỉ học thêm (không chạy) | D8 | 614.400 | 3.072.000 | – | 0,90 (0,87–0,92), theo đà +0,02 / 307.200 bước | – |
+
+- Khoảng dự đoán rộng vì làm sắc bằng học không giống hệt chia logit cho T: β âm kéo mọi trạng thái, kể cả trạng thái dễ, còn đuôi phân phối ở chỗ khó có thể giảm ít hơn.
+- S2 nằm dưới 2.801.664 bước của bản nộp cũ. B giữ nguyên số bước của mạng đang nộp nhưng làm sắc trên nền yếu hơn (C 1,84M: chọn cao nhất 29/31), giống tình huống D7 hơn.
+
+**Chấm:** chỉ checkpoint cuối, 100 lượt seed 7 và 100 lượt seed 11 chạy song song; thêm `sampling_errors.py` (seed 7) để đo chọn cao nhất và số lượt hỏng do lấy mẫu; ghi entropy ở 10% bước cuối.
+
+**Cách đọc:**
+- Y ≥ 0,93 và chọn cao nhất ≥ 29/31: làm sắc có tác dụng. Chấm 20 lượt × 10 seed; nếu gộp ≥ 0,93 thì đề xuất thay bản nộp (Dũng duyệt).
+- 0,89 ≤ Y < 0,93: nếu entropy cuối > 0,17 thì β chưa đủ mạnh; nếu ≤ 0,17 thì học làm sắc sai chỗ so với chia T, xem vị trí chết. Ở mức này chưa tách được phần của β với phần của bước thêm; khi đó mới cần nhánh đối chứng.
+- Y < 0,89: làm sắc khóa thói quen sai như D7. Xem lượt chết có dồn vào một điểm không và chọn cao nhất có tụt không.
+
+Mọi lượt chạy cần Dũng duyệt số bước. Chạy một lượt một lúc, có watchdog; `check_rules.sh` trước và sau.
+
+### 29.6. Chọn phương án B (ghi 04/12/2026, trước khi chạy)
+
+Dũng chọn B. S1 đưa tổng bước về 3,07M, tức không bớt bước so với lượt 3M cũ. B giữ đúng 2.457.600 bước của mạng đang nộp, nên trả lời thẳng câu hỏi: làm sắc có thay được phần học thêm không.
+
+- Nền: `runs/2-3/tuning/batch2048-restart-1.84m-seed1/checkpoints/step_001843200.pt` (C 1,84M; Y 0,835; chọn cao nhất 29/31; entropy cuối 0,30). Cùng nền với D8.
+- Khác D8 đúng một chỗ: `algo.ent_coef=-0.004 algo.ent_coef_final=-0.004` (D8: lịch 0,00325 → 0,001). Mọi khóa khác giống D8 (γ 0,95, thưởng × 0,5, cờ 1,0, `failure_restart` như C, 16 × 128, 8 minibatch, KL đích 0,02, `lr_max` 8e-4; trần đầu chặng 2e-4 rồi về 0).
+- Lệnh: `bash experiments/start_2-3_cont.sh gamma95sharp 2457600`. Thư mục `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1`.
+- Entropy dự đoán: D8 kết thúc ở 0,249 với β trung bình +0,002. Δβ = −0,006, nên H ≈ 0,249 × e^(−100 × 0,006) = 0,137 (khoảng 0,12–0,16).
+- **Dự đoán Y (seed 7 + 11): 0,90 (0,85–0,94).** So sánh thẳng với D8 (0,875) ở cùng nền, cùng số bước; hiệu duy nhất là β.
+- **Cách đọc:**
+  - Y ≥ 0,92 và chọn cao nhất ≥ 29/31: làm sắc thay được phần học thêm. Chấm 20 lượt × 10 seed; nếu gộp ≥ 0,92 thì đề xuất thay bản nộp (Dũng duyệt).
+  - 0,89 ≤ Y < 0,92: có lợi nhưng chưa phân biệt chắc với D8 (sai số chuẩn của hiệu khoảng 0,03). Xem entropy cuối và vị trí chết; bước kế là S2 (nối từ D8, tổng 2,76M).
+  - Y < 0,89: làm sắc trên nền C khóa thói quen sai như D7. Xem lượt chết có dồn vào một điểm không, chọn cao nhất có tụt không; bước kế là S2.
+
+### 29.7. Kết quả phương án B (ghi 04/12/2026, 07:05)
+
+Học 06:09–06:47 (khoảng 260 bước/giây; GPU cao nhất khoảng 70 °C, watchdog không phải dừng lần nào, máy cắm sạc suốt lượt), chấm xong 06:56. `check_rules.sh` trước và sau: không có điều sai.
+
+| | C 1,84M (nền) | D8: γ 0,95, 2,46M | **B: γ 0,95 + β −0,004, 2,46M** | Dự đoán B |
+|---|---|---|---|---|
+| Seed 7 / seed 11 | 84 / 83 | 88 / 87 | **93 / 90** | |
+| **Y** | 0,835 | 0,875 | **0,915** | 0,90 (0,85–0,94) |
+| Chết: < 1664 / đoạn cá 1664–2080 / 2080–2304 / 2304–2592 / 2592–3136 / ≥ 3136 (200 lượt) | 6 / 9 / 0 / 13 / 1 / 4 | 4 / 6 / 0 / 8 / 3 / 4 | 2 / 3 / 1 / **9** / 1 / 1 | |
+| Entropy ở 10% bước cuối | 0,30 | 0,249 | **0,179** | 0,12–0,16 |
+| Chạm cờ lúc học, 10% bước cuối | 0,79 | 0,89 | 0,88 | |
+| Chọn cao nhất (31 lượt) | 29/31 | 30/31 | **31/31** | |
+| Lượt hỏng (seed 7) / cứu được bằng chọn cao nhất | 16 / 11 | 12 / 6 | 7 / 5 | |
+
+- **Rơi vào nhánh "0,89 ≤ Y < 0,92" của cách đọc đã chốt**, sát mép trên. B hơn D8 0,04 ở cùng nền và cùng số bước, khác đúng một khóa (β). Hiệu này chưa có ý nghĩa thống kê (sai số chuẩn của hiệu khoảng 0,031, z ≈ 1,3).
+- **Làm sắc không làm hỏng kỹ năng**, khác D7: chọn cao nhất lên 31/31.
+- **Mạng sắc lên ít hơn tính:** entropy cuối 0,179 so với dự đoán 0,137. Độ nhạy thật k ≈ ln(0,179/0,249)/(−0,006) ≈ 55, khoảng một nửa số đo từ cặp D7–C (k ≈ 100). Mức 0,18 trùng mức của T 0,75 ở Mục 29.1 (0,955 khi chia logit), nhưng Y thật chỉ 0,915: làm sắc bằng học không bớt đuôi phân phối đều như chia logit.
+- **Mọi vùng đều bớt chết, trừ hố lên bục cao.** Tổng chết 25 → 17. Vùng 2304–2592 còn 9 lượt (x 2487–2563), tức hơn nửa số lượt hỏng.
+- *(Ý dưới đây sai, xem Mục 30.1: đo lại thì cú nhảy hỏng được định trong khoảng 20 bước cuối, không phải từ x khoảng 1800.)* **Hố lên bục cao được định từ xa.** Các lượt rơi ở x 2536–2563 chỉ cứu được khi trả quyền cho chọn cao nhất từ 48–64 bước trước, tức lúc Mario còn ở x khoảng 1800, cuối đoạn cá. Hành động lệch gây hỏng giờ có xác suất 0,08–0,33 (D8: 0,02–0,16): đuôi phân phối đã mỏng, phần còn lại là chỗ mạng thật sự phân vân giữa hai hành động. Với γ 0,95 và λ 0,95, hậu quả cách 50 bước có trọng số (γλ)^50 ≈ 0,006 trong lợi thế, nên mạng gần như không học được quyết định đó từ lần rơi ở hố. Còn `failure_restart` hiện bắt đầu lại 6–21 bước trước chỗ chết, tức sau thời điểm quyết định.
+- Mạng: `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1/checkpoints/step_002457600.pt`. Tệp chấm ở `eval/`, chẩn đoán lấy mẫu ở `sampling-errors/`.
+
+### 29.8. Chấm B 20 lượt × 10 seed (ghi 04/12/2026, trước khi có số)
+
+Y 0,915 dưới mức 0,92 của Mục 29.6 một chút; Dũng chọn chấm 10 seed trước khi quyết chạy thêm. Chấm đúng như D8 ở Mục 28.6: `experiments/eval_seeds.sh`, `evaluate.py` nguyên bản trên CPU, 20 lượt với các seed 2026, 1–9, kết quả ở `runs/eval-seeds/2-3-g95sharp-2.46m/`. Không huấn luyện, không đụng `submission/`.
+
+- So với D8 (`runs/eval-seeds/2-3-g95-2.46m`, 179/200: 19 18 16 18 17 19 19 18 17 18) trên đúng các seed đó, từng seed một.
+- 200 lượt này độc lập với 200 lượt seed 7 + 11 của Mục 29.7. Gộp cả hai cho 400 lượt mỗi mạng; sai số chuẩn của hiệu khi đó khoảng 0,021.
+- **Cách đọc (giữ như Mục 29.6):** gộp 10 seed ≥ 0,92 (≥ 184/200) và không seed nào dưới 16 thì đề xuất thay bản nộp, Dũng duyệt. 179–183/200: B không phân biệt được với D8 trên lần chấm này; giữ bản nộp, bước kế là chặng nhắm hố. Dưới 179: phần hơn ở Mục 29.7 nhiều khả năng là nhiễu.
+- Seed 2026 chỉ là một lần 20 lượt (sai số chuẩn khoảng 1,3 lượt ở p 0,9), nên không dùng riêng nó để quyết.
+
+**Kết quả** (chấm 10:51–11:03):
+
+| Seed chấm | 2026 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Gộp | Seed ≥ 16 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| D8 (bản nộp) | 19 | 18 | 16 | 18 | 17 | 19 | 19 | 18 | 17 | 18 | 179/200 | 10/10 |
+| **B** | 18 | 19 | 19 | 17 | 18 | 17 | 19 | 18 | 19 | 19 | **183/200** | 10/10 (thấp nhất 17) |
+
+| Chết theo vùng x, 400 lượt (seed 7 + 11 và 10 seed) | < 1664 | 1664–2080 | 2080–2304 | 2304–2592 | 2592–3136 | ≥ 3136 | Chạm cờ |
+|---|---|---|---|---|---|---|---|
+| D8 | 6 | 9 | 0 | 12 | 7 | 12 | 354/400 (0,885) |
+| **B** | 3 | 8 | 2 | **16** | 2 | 3 | **366/400 (0,915)** |
+
+- **183/200: thiếu một lượt so với mức 184 đã chốt**, nên theo cách đọc ở trên thì giữ bản nộp. B hơn D8 ở 5 seed, kém ở 3, hòa 2. Riêng seed 2026, B kém D8 một lượt (18 so với 19).
+- **Gộp 400 lượt, B 0,915 so với D8 0,885**: hiệu 0,03, sai số chuẩn 0,021, z ≈ 1,4. B nhất quán ở 0,915 trên cả hai lần chấm, nhưng hiệu vẫn chưa có ý nghĩa thống kê ở mức 5%. Khoảng tin cậy 95% của B là 0,89–0,94.
+- **Làm sắc dọn sạch nửa sau màn:** vùng 2592–3136 và ≥ 3136 từ 19 lượt chết còn 5. Các lượt D8 chết ở x 3241 và 3300–3312 gần như biến mất.
+- **Hố lên bục cao không bớt mà còn nhích lên** (12 → 16 trên 400 lượt, x 2409–2563). Hố giờ chiếm 16 trên 34 lượt hỏng của B. Điều này khớp với Mục 29.7: làm sắc chỉ bớt đuôi phân phối, còn ở hố mạng phân vân thật giữa các cách nhảy, nên phải sửa bằng cách khác (Mục 30).
+
+## 30. Chặng nhắm hố lên bục cao ở 2-3 (ghi 04/12/2026, trước khi chạy)
+
+Sau lượt B, hố lên bục cao là chỗ hỏng lớn nhất: 16 trên 34 lượt hỏng của 400 lượt chấm (Mục 29.8), và 119 trên 319 lượt chết từ đầu màn lúc học. Mục này đo lại cú nhảy đó, sửa một kết luận sai ở Mục 29.7, rồi tính một cửa sổ bắt đầu lại mới.
+
+### 30.1. Bản đồ và số đo cú nhảy
+
+- **Bản đồ** (`docs/reports/figures/2-3-map.png`, hàng dưới): sau cầu dài là một khe, rồi tới cầu thấp, ngắn, kết thúc ở x khoảng 2495. Tiếp theo là một khe nữa và bục cao hơn cầu 2 ô, bắt đầu ở x khoảng 2540.
+- Mario phải nhảy từ cầu thấp lên bục. Nhảy hụt thì đập vào thành bục và rơi xuống hố; x lúc chết là 2525–2563.
+- **Số đo:** `experiments/pit_trace.py` chạy lại đúng 200 lượt chấm seed 7 + 11 của B (kết quả trùng lần chấm: 93 và 90). Ở mỗi bước trong x 1700–2700, script ghi tốc độ ngang (RAM 0x0057; chạy tối đa là 48), trạng thái bay và hành động. RAM chỉ đọc để chẩn đoán.
+
+| 200 lượt chấm của B | Qua bục (185) | Rơi ở hố (9) |
+|---|---|---|
+| x lúc rời cầu thấp, trung vị (10–90%) | 2421 (2409–2441) | 2481 (2409–2492) |
+| Số bước trên cầu thấp, tính từ x 2340 | 7 | 12 |
+| Tốc độ lúc rời cầu | 48 (47–48) | 48 (33–48) |
+| Số bước giữ A sau khi rời cầu | 6 (172/185 lượt giữ đủ 6) | 4 (1–6) |
+| Tốc độ ở x 2000, 2200, 2300 | 48 | 48 |
+
+- **Tốc độ không phải nguyên nhân.** Mọi lượt, qua hay rơi, đều chạy tốc độ tối đa suốt từ đoạn cá tới cầu thấp.
+- **Kiểu hỏng: nhảy muộn hoặc buông A sớm.**
+  - 5/9 lượt rơi nhảy muộn, ở x 2481–2492, sát mép cầu.
+  - 3/9 nhảy đúng chỗ (x 2444–2447) nhưng buông A sau 2–5 bước; hai trong số đó bấm sang trái giữa không trung.
+  - 1/9 nhảy ở x 2409, giữ đủ A, vẫn rơi; chưa rõ vì sao.
+- **Sửa Mục 29.7.** Quyết định gây hỏng nằm trong khoảng 20 bước cuối (đứng trên cầu thấp khoảng 7–12 bước rồi nhảy, chết khoảng 6–10 bước sau khi nhảy), không phải ở x khoảng 1800.
+  - Ở Mục 29.7, chọn xác suất cao nhất cứu được hai lượt khi trả quyền từ 48 bước trước mà không cứu được từ 32 bước trước. Lý do: từ trạng thái ở 32 bước trước, chính lối chọn cao nhất cũng nhảy sai chỗ. Tức mạng chưa chắc kỹ năng nhảy ở cầu thấp, chứ không phải có một quyết định ở xa.
+  - Tín dụng cho quyết định cách 20 bước có trọng số γ^20 ≈ 0,36 với γ 0,95. **Vì vậy γ không phải nút thắt ở đây**, và không cần chỉnh γ hay λ.
+
+### 30.2. Vì sao bắt đầu lại hiện tại chưa sửa được hố
+
+Nối các lượt bắt đầu lại trong `episodes.csv` của B với lượt chết đã tạo ra chúng:
+
+| Điểm bắt đầu lại có chỗ chết gốc ở hố (B, 614.400 bước) | Số điểm | Số lần dùng | Chạm cờ |
+|---|---|---|---|
+| Cách chỗ chết 0–12 bước | 48 | 200 | 0,32 |
+| Cách 12–18 bước | 32 | 164 | 0,41 |
+| Cách 18–30 bước | 4 | 16 | 0,88 |
+| **Tất cả** (khoảng cách trung vị 12 bước, 10–90%: 7–22) | 91 | 408 | **0,37** |
+
+- **Hơn nửa số điểm bắt đầu lại ở hố cách chỗ chết dưới 12 bước**, tức thường đã ở mép cầu, sau lúc phải nhảy. 52/91 điểm không lần nào tới cờ.
+- Khi chấm, trả quyền cho lối chọn cao nhất từ 4 hoặc 8 bước trước không cứu được lượt rơi hố nào, ở cả B và D8.
+- Vì vậy phần lớn lần bắt đầu lại ở hố là lượt gần như chắc chết: chúng dạy giá trị chứ không dạy cách nhảy.
+- Lúc học, số lượt từ đầu màn chết ở hố của D8 và B gần như bằng nhau (113 và 119), nên làm sắc cũng không chạm tới chỗ này.
+
+### 30.3. Tính cửa sổ bắt đầu lại mới
+
+- **Mục tiêu:** điểm bắt đầu lại nằm trước lúc phải nhảy, nhưng vẫn gần để giữ đúng tình huống đã hỏng (vị trí cá, chỗ đáp xuống cầu thấp).
+  - Từ lúc đáp xuống cầu thấp tới lúc chết là khoảng 13–19 bước.
+  - Vậy cần điểm cách chỗ chết 12–30 bước. Theo bảng trên, nhóm 12–30 bước chạm cờ 0,41–0,88: đủ thắng thua lẫn lộn để có tín hiệu.
+- **Khóa:** `backup_every` 16 → 24, `min_age` 6 → 12, `max_uses` 4 → 8. `max_age` 48, `prob` 0,5 và `pool` 4 giữ nguyên.
+  - Mario chỉ được lưu khi đứng trên nền và cách lần lưu trước ít nhất 24 bước, nên tuổi bản lưu lúc chết rải khoảng 0–28 bước.
+  - Giữ những lượt chết có bản lưu từ 12 bước tuổi trở lên. Khoảng 55% số lượt chết thành điểm (B: 76%), với khoảng cách trung vị khoảng 19 bước.
+- **Nguồn cung:**
+  - Ở B, số lần bắt đầu lại bị giới hạn bởi số điểm có trong kho: 1.042 lần dùng trên 2.942 lượt, dưới mức 50% của `prob` 0,5.
+  - Điểm ít đi khoảng 30% (khoảng 175 điểm so với 243). Nhân đôi `max_uses` để số lần dùng không giảm, ước khoảng 1.000–1.200 lần, 11–14% số bước (B: 10,8%).
+- **Áp dụng chung cho mọi chỗ chết, không riêng hố.** Lượt chết ở đoạn cá cũng được bắt đầu lại xa hơn (B: trung vị 13 bước, chạm cờ 0,45).
+- **Đúng luật:** chỉ đổi khóa cấu hình của `failure_restart`, mẹo đã có và chỉ chạy khi huấn luyện (`eval_mode` tắt). Không sửa mã, `train.py` và `evaluate.py` giữ nguyên. Đầu vào của mạng vẫn chỉ là khung hình.
+- **Rủi ro:**
+  - Mỗi điểm dùng 8 lần nên ít tình huống khác nhau hơn.
+  - Không còn luyện "cứu ở giây chót". Số đo cho thấy phần đó hầu như không cứu được, nhưng chưa chắc.
+
+### 30.4. Phương án và dự đoán (chốt trước)
+
+| | H1 (đề xuất) | H2 | H0 |
+|---|---|---|---|
+| Làm gì | Như B: nền C 1,84M, γ 0,95, thưởng × 0,5, β −0,004 cố định, 614.400 bước. Chỉ đổi 3 khóa bắt đầu lại ở Mục 30.3 | Nối từ B thêm 307.200 bước với cửa sổ mới, β 0 cố định (không làm sắc thêm) | Dừng: giữ D8, hoặc thay bằng B |
+| Tổng bước | **2.457.600**, như bản nộp và B | 2.764.800: dưới 2.801.664 của bản 3M cũ, hơn bản nộp 12% | 2.457.600 |
+| So với | B, khác đúng một nhóm khóa | B | – |
+| Dự đoán Y (seed 7 + 11) | **0,925 (0,89–0,95)** | 0,93 (0,90–0,95) | – |
+| Dự đoán chết ở hố (200 lượt; B: 9) | 4–6 | 3–6 | – |
+| Chạm cờ của lượt bắt đầu lại ở hố lúc học (B: 0,37) | 0,5–0,7 | 0,5–0,7 | – |
+| Thời gian | khoảng 40 phút học + 10 phút chấm | khoảng 20 + 10 phút | – |
+
+- **Mức nhạy:**
+  - Một lượt học chấm 200 lượt có sai số chuẩn của hiệu khoảng 0,028, nên chỉ thấy chắc hiệu từ khoảng 0,05.
+  - Vì vậy cách đọc dựa thêm vào hai số đo cơ chế: số lượt chết ở hố, và tỉ lệ chạm cờ của lượt bắt đầu lại ở hố lúc học.
+  - Kể cả bỏ hết được hố, Y cũng chỉ lên khoảng 0,955. Phần còn lại là các chỗ hỏng rải rác.
+- **Cách đọc H1:**
+  - **Y ≥ 0,93 và chết ở hố ≤ 5:** cửa sổ mới có tác dụng. Chấm 20 lượt × 10 seed; nếu ≥ 184/200 thì đề xuất thay bản nộp (Dũng duyệt).
+  - **0,90 ≤ Y < 0,93:** chưa phân biệt được với B.
+    - Nếu hố vẫn khoảng 9 và tỉ lệ chạm cờ của lượt bắt đầu lại ở hố không lên: bắt đầu lại không phải đòn bẩy cho hố. Dừng tối ưu 2-3 ở 2,46M bước.
+    - Nếu hố giảm mà chỗ khác tăng: thử H2.
+  - **Y < 0,90:** cửa sổ mới làm hại (mất phần luyện gần, hoặc ít tình huống quá). Giữ cửa sổ của B.
+- **Lệnh H1:** `bash experiments/start_2-3_cont.sh gamma95sharp-r12 2457600`, thư mục `runs/2-3/tuning/cont-gamma95sharp-r12-2.46m-seed1`. Chạy với watchdog và kiểm luật trước và sau, như các lượt nối khác. Chỉ chấm checkpoint cuối (seed 7 + 11 song song), rồi chạy `experiments/sampling_errors.py` và `experiments/pit_trace.py`.
+
+### 30.5. Kết quả H1 (ghi 04/12/2026, 13:05)
+
+Dũng chọn H1. Học 11:56–12:34 (GPU cao nhất 68 °C, watchdog không phải dừng lần nào, máy cắm sạc suốt lượt), chấm xong 12:41. `check_rules.sh` trước và sau: không có điều sai. Thư mục `runs/2-3/tuning/cont-gamma95sharp-r12-2.46m-seed1`.
+
+| | B | **H1** | Dự đoán H1 |
+|---|---|---|---|
+| Seed 7 / seed 11 | 93 / 90 | **94 / 92** | |
+| **Y** | 0,915 | **0,93** | 0,925 (0,89–0,95) |
+| Chết: < 1664 / đoạn cá / 2080–2304 / **hố 2304–2592** / 2592–3136 / ≥ 3136 (200 lượt) | 2 / 3 / 1 / **9** / 1 / 1 | 1 / 2 / 0 / **9** / 1 / 1 | hố 4–6 |
+| Điểm bắt đầu lại ở hố: khoảng cách tới chỗ chết, trung vị (10–90%) | 12 (7–22) bước | **22 (8–29)** bước | khoảng 19 |
+| Chạm cờ của lượt bắt đầu lại ở hố, lúc học | 0,37 (52/91 điểm không lần nào chạm cờ) | **0,46** (18/56) | 0,5–0,7 |
+| Số điểm / số lần dùng / phần bước bắt đầu lại | 243 / 1.042 / 10,8% | 164 / 1.179 / **16,1%** | khoảng 175 / 1.000–1.200 / 11–14% |
+| Lượt từ đầu màn chết ở hố, lúc học | 119/1.900 (6,3%) | **77/1.774 (4,3%)** | |
+| Chạm cờ lúc học, 10% bước cuối | 0,88 | 0,93 | |
+| Entropy ở 10% bước cuối | 0,179 | 0,162 | |
+| Chọn cao nhất (31 lượt) | 31/31 | **29/31** (hỏng: địch ở x 3241, hết giờ ở x 3426) | |
+| Cú nhảy hỏng: x lúc rời cầu thấp / số bước giữ A, trung vị | 2481 / 4 | 2485 / 4 | |
+
+- **Cơ chế chạy đúng như tính lúc học, nhưng không sang được lúc chấm.**
+  - Điểm bắt đầu lại lùi về khoảng 22 bước trước chỗ chết. Lần bắt đầu lại ở hố chạm cờ nhiều hơn (0,46 so với 0,37), và lượt từ đầu màn chết ở hố lúc học giảm từ 6,3% xuống 4,3%.
+  - Nhưng 200 lượt chấm vẫn có đúng 9 lượt rơi ở hố, cùng kiểu hỏng như B: nhảy muộn (x 2485 so với trung vị 2421 của lượt qua) hoặc giữ A chưa đủ 6 bước.
+- **Y 0,93 hơn B 0,015 nhờ các vùng khác** (tổng chết 14 so với 17). Hiệu này nằm trong độ nhiễu (sai số chuẩn của hiệu khoảng 0,027).
+- **Theo cách đọc ở Mục 30.4, kết quả rơi vào khe giữa hai nhánh.** Y chạm mức 0,93 nhưng điều kiện "chết ở hố ≤ 5" không đạt. Phần cơ chế của cách đọc cho câu trả lời rõ: bắt đầu lại xa hơn không phải đòn bẩy cho hố khi chấm.
+- **Chọn cao nhất tụt 31 → 29/31**, khác B. Cả hai lượt hỏng đều ở cuối màn (x 3241, 3426), không ở hố. Đây có thể là dấu hiệu sớm của việc chính sách khóa vào thói quen (entropy 0,162, thấp hơn B), hoặc chỉ là nhiễu của 31 lượt.
+- **Vì sao lúc học giảm mà lúc chấm không:** lúc học, Mario thấy cùng một tình huống tới 8 lần từ cùng một bản lưu. Mạng học được cách qua từ đúng các trạng thái đó, nhưng chưa tổng quát sang các lần tới cầu thấp với vị trí và nhịp khác. Đây là giải thích, chưa phải số đo.
+
+### 30.6. Chấm H1 20 lượt × 10 seed (ghi 04/12/2026, trước khi có số)
+
+Dũng chọn chấm 10 seed cho H1. Cách chấm như Mục 28.6 và 29.8: `experiments/eval_seeds.sh`, các seed 2026, 1–9, kết quả ở `runs/eval-seeds/2-3-g95sharp-r12-2.46m/`. Không huấn luyện, không đụng `submission/`.
+
+- So từng seed với D8 (179/200) và B (183/200).
+- **Cách đọc (như Mục 29.8):**
+  - Gộp ≥ 184/200 và không seed nào dưới 16: đề xuất thay bản nộp (Dũng duyệt). Khi đó cũng xem H1 có hơn B không, trên 400 lượt gộp.
+  - 179–183/200: không phân biệt được với D8 và B; giữ bản nộp.
+  - Dưới 179: Y 0,93 ở Mục 30.5 nhiều khả năng là nhiễu.
+- Vì hố không giảm và chọn cao nhất tụt (Mục 30.5), lần chấm này chỉ trả lời "H1 có tốt hơn bản nộp không", không trả lời "cửa sổ mới có tác dụng không".
+
+**Kết quả** (chấm 16:38–16:49):
+
+| Seed chấm | 2026 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Gộp | Seed ≥ 16 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| D8 (bản nộp) | 19 | 18 | 16 | 18 | 17 | 19 | 19 | 18 | 17 | 18 | 179/200 | 10/10 |
+| B | 18 | 19 | 19 | 17 | 18 | 17 | 19 | 18 | 19 | 19 | 183/200 | 10/10 |
+| **H1** | 19 | 18 | 18 | 18 | 17 | 18 | 18 | 18 | 19 | 17 | **180/200** | 10/10 (thấp nhất 17) |
+
+| Chết theo vùng x, 400 lượt (seed 7 + 11 và 10 seed) | < 1664 | 1664–2080 | 2080–2304 | 2304–2592 | 2592–3136 | ≥ 3136 | Chạm cờ |
+|---|---|---|---|---|---|---|---|
+| D8 | 6 | 9 | 0 | 12 | 7 | 12 | 354/400 (0,885) |
+| B | 3 | 8 | 2 | 16 | 2 | 3 | 366/400 (0,915) |
+| **H1** | 4 | 7 | 0 | **15** | 4 | 4 | **366/400 (0,915)** |
+
+- **180/200 thuộc nhánh 179–183: giữ bản nộp.** Seed 2026 được 19/20, bằng D8.
+- **Gộp 400 lượt, H1 và B bằng nhau đúng từng lượt (366/400).** Chết ở hố cũng gần bằng (15 và 16). Phần hơn 0,015 ở Mục 30.5 là nhiễu: cửa sổ bắt đầu lại mới không đổi được kết quả chấm.
+- **Kết luận cho 2-3 ở 2,46M bước:** hai cách sửa khác nhau (làm sắc ở B, thêm bắt đầu lại xa ở H1) cùng dừng ở 0,915 trên 400 lượt, hơn D8 0,03 (z ≈ 1,4, chưa có ý nghĩa ở mức 5%). Hố lên bục cao vẫn chiếm khoảng 45% số lượt hỏng, và chưa cách nào trong Mục 29–30 làm nó giảm khi chấm.
+
+### 30.7. Đo theo nhiệt độ cho B và H1 (ghi 05/12/2026, trước khi có số)
+
+Câu hỏi của Dũng: mạng nào có khả năng lên 95%. Trên 400 lượt chấm, cả ba mạng đều dưới 95% (Mục 30.6). Phép đo này hỏi: kỹ năng đủ cho 95% đã nằm trong mạng chưa.
+
+- **Cách đo:** `experiments/temperature_sweep.py`, T 0,75 và 0,5, seed 7 và 11, 100 lượt mỗi seed. Như Mục 29.1 với D8 (T 0,75: 0,955; T 0,5: 0,97). Chỉ chẩn đoán: lệnh chấm của đề luôn lấy mẫu ở T = 1.
+- **Cách đọc:**
+  - B hoặc H1 ở T 0,75 đạt ≥ 0,96: kỹ năng có sẵn, phần hỏng còn lại là độ chắc tay. Làm sắc thêm bằng huấn luyện vẫn còn dư địa.
+  - Ở T 0,75 chỉ khoảng 0,93–0,95 (tức gần như T = 1): mạng đã gần trần của chính nó. Muốn lên 95% thì phải học thêm kỹ năng (thêm bước), không phải làm sắc thêm.
+  - Xem riêng số lượt chết ở hố. Nếu ở T 0,5 hố vẫn còn vài lượt, cú nhảy từ cầu thấp chưa được học chắc kể cả ở hành động xác suất cao nhất.
+
+**Kết quả** (đo 17:35–17:48 ngày 04/12; 200 lượt mỗi ô, seed 7 + 11):
+
+| Chạm cờ /200 (entropy trên các trạng thái đã đi qua) | T = 1 (như đề chấm) | T = 0,75 | T = 0,5 | Chết ở hố, T = 0,5 |
+|---|---|---|---|---|
+| D8 (Mục 29.1) | 175 (0,245) | 191 (0,180) | 194 (0,118) | – |
+| **B** | 183 (0,176) | **195 (0,128)** | **199 (0,082)** | **1** |
+| H1 | 186 (0,162) | 188 (0,120) | 190 (0,079) | 6 |
+
+- **B là mạng duy nhất có kỹ năng cho 95% trở lên.** Ở T 0,75, B đạt 0,975; ở T 0,5 đạt 0,995 (một lượt hỏng, ở hố x 2563). Cú nhảy từ cầu thấp đã nằm trong lựa chọn xác suất cao nhất của B. Phần hỏng ở T = 1 là do lấy mẫu trúng các hành động lệch.
+- **H1 đã gần trần của chính nó:** 0,94 ở T 0,75 và 0,95 ở T 0,5, gần như bằng T = 1 (0,93). Ở T 0,5, H1 vẫn rơi ở hố 6 lần và chết ở x 1336 và 1575 vài lần. Tức kỹ năng của H1 kém B ngay ở hành động xác suất cao nhất, khớp với chọn cao nhất 29/31 ở Mục 30.5. Dùng mỗi điểm bắt đầu lại 8 lần có lẽ làm mạng học thuộc vài trạng thái thay vì học chung; đây là giải thích, chưa phải số đo.
+- **Theo cách đọc đã chốt:** B có dư địa để làm sắc thêm. H1 thì không; bỏ nhánh H1.
+- **Bài học từ Mục 29.7 vẫn đúng:** làm sắc bằng huấn luyện không giống chia logit. B ở entropy 0,176 mới được 0,915, trong khi D8 chia logit tới entropy 0,180 đã được 0,955. Vì vậy dư địa của B là có thật, nhưng chưa rõ huấn luyện lấy được bao nhiêu phần.
+
+## 31. Chặng làm sắc tiếp từ lượt B (ghi 05/12/2026, trước khi chạy)
+
+Mục 30.7 cho thấy B đã có kỹ năng cho 95% trở lên: 195/200 ở T 0,75 (entropy 0,128) và 199/200 ở T 0,5. Phần hỏng ở T = 1 là do bốc trúng hành động lệch. Mục này tính một chặng làm sắc tiếp từ B, nhắm entropy khoảng 0,13.
+
+### 31.1. Vì sao B dừng ở entropy 0,18: thiếu tốc độ học, không phải thiếu β
+
+Entropy, tốc độ học và KL theo từng 10% của chặng (`progress.csv`):
+
+| 10% thứ | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Entropy, D8 | 0,299 | 0,284 | 0,274 | 0,274 | 0,282 | 0,271 | 0,263 | 0,262 | 0,255 | 0,249 |
+| Entropy, B | 0,265 | 0,232 | 0,216 | 0,227 | 0,229 | 0,218 | 0,193 | 0,185 | 0,182 | 0,179 |
+| Tốc độ học của B (× 1e-5) | 9,4 | 11,4 | 11,4 | 11,4 | 10,9 | 8,9 | 7,0 | 5,0 | 3,0 | 1,0 |
+| KL của B (đích 0,02) | 0,015 | 0,019 | 0,019 | 0,019 | 0,019 | 0,019 | 0,016 | 0,012 | 0,007 | 0,002 |
+
+- **Nửa đầu chặng: tốc độ học bị KL giữ ở khoảng 1,1e-4.** Trần còn cao hơn mức đó, và KL đã chạm đích 0,02.
+- **Nửa sau: trần giảm tuyến tính về 0 và trở thành giới hạn** (KL tụt từ 0,016 xuống 0,002). Entropy vẫn đang giảm khi chặng kết thúc, tức B dừng vì hết tốc độ học, chưa phải vì đã tới mức cân bằng của β −0,004.
+- **Trần nằm trong mã:** `cap = lr_max × (1 − bước / total_steps)`. Nối từ B thêm 307.200 bước (tổng 2.764.800) với `lr_max` 8e-4 thì trần đầu chặng chỉ còn 8e-4 × 0,111 = 8,9e-5, rồi giảm về 0. Như vậy chặng chỉ được khoảng 26% "ngân sách tốc độ học" của chặng B, entropy gần như không đổi được.
+- **Sửa:** đặt `lr_max` 1,8e-3, để trần đầu chặng đúng bằng 2e-4 như chặng B (1,8e-3 × 0,111 = 2e-4), rồi giảm về 0. KL vẫn giữ tốc độ học thật ở khoảng 1,1e-4 lúc đầu. Ngân sách khoảng 58% của chặng B, với một nửa số bước.
+
+### 31.2. Tính entropy cuối
+
+- Đo tốc độ giảm ln H trên mỗi đơn vị ngân sách (tổng tốc độ học × bước):
+  - D8 (β trung bình +0,002): −0,0023;
+  - B (β −0,004): −0,0064.
+- Hai số đó cho độ dốc khoảng 0,68 theo β.
+- Chặng mới có khoảng 46 đơn vị (B: 79,5):
+
+| β cố định | Tốc độ giảm ln H | ln H thay đổi | Entropy cuối dự đoán (từ 0,177) |
+|---|---|---|---|
+| 0 | −0,0037 | −0,17 | 0,149 |
+| **−0,004** | −0,0064 | −0,30 | **0,131** |
+| −0,008 | −0,0091 | −0,42 | 0,116 |
+
+- **β −0,004 cho entropy khoảng 0,13, đúng mức của B ở T 0,75.** Đây cũng là mức β đã biết không làm hỏng kỹ năng (B: chọn cao nhất 31/31).
+- Phép ngoại suy này giả định tốc độ giảm giữ nguyên. Khi chính sách đã gần hội tụ, nó có thể chậm lại. Khoảng dự đoán: 0,11–0,16.
+
+### 31.3. Tính Y
+
+- **Làm sắc bằng học chỉ lấy được khoảng một nửa phần lợi của chia logit.** Ở cùng entropy khoảng 0,18, D8 chia logit (T 0,75) hỏng 4,5%, B học sắc hỏng 8,5%, D8 ở T = 1 hỏng 12,5%. Vậy học lấy được (12,5 − 8,5)/(12,5 − 4,5) = 50% phần lợi.
+- **Áp cho B ở entropy 0,13:** chia logit hỏng 2,5%, B hiện hỏng 8,5%, nên dự đoán hỏng 8,5 − 0,5 × 6 = 5,5%, tức **Y khoảng 0,945 (0,91–0,97)**.
+- **Muốn chắc đạt 0,95 trên 400 lượt** thì học phải lấy được khoảng 60% phần lợi. Không loại trừ, nhưng là mép trên của dự đoán.
+
+### 31.4. Phương án (chốt trước)
+
+| | **S-B (đề xuất)** | S-B mạnh | S-C (giữ tổng bước) |
+|---|---|---|---|
+| Nền | B 2.457.600 | B 2.457.600 | C 1.843.200 |
+| Bước thêm / tổng | 307.200 / **2.764.800** | 307.200 / 2.764.800 | 614.400 / **2.457.600** |
+| β | −0,004 cố định | −0,008 cố định | khoảng −0,010 cố định |
+| `lr_max` | 1,8e-3 (trần đầu chặng 2e-4) | 1,8e-3 | 8e-4 (như B) |
+| Bắt đầu lại | như B (16 / 6–48 / 4) | như B | như B |
+| Entropy dự đoán | 0,13 (0,11–0,16) | 0,115 (0,09–0,14) | 0,13 (0,10–0,17) |
+| Y dự đoán (seed 7 + 11) | **0,945 (0,91–0,97)** | 0,945 (0,89–0,97) | 0,93 (0,87–0,96) |
+| Rủi ro | thấp: β đã thử ở B | khóa thói quen như D7 | làm sắc mạnh khi mạng chưa học xong (C chọn cao nhất 29/31) |
+| Lệnh | `bash experiments/start_2-3_cont.sh sharp4-lr 2764800 b246` | cần thêm nhánh | cần thêm nhánh |
+
+- **Về số bước:** S-B tổng 2.764.800, hơn bản nộp D8 12,5% nhưng vẫn ít hơn 2.801.664 của bản 3M cũ. S-C giữ đúng 2,46M nhưng phải làm sắc mạnh gấp 2,5 lần B ngay trên nền C, rủi ro hơn và dự đoán thấp hơn.
+- **Đúng luật:** chỉ đổi khóa cấu hình (`lr_max`, β) và nối từ checkpoint của chính nhóm. Không sửa mã, `train.py` và `evaluate.py` giữ nguyên. Lúc chấm vẫn lấy mẫu ở T = 1.
+- **Cách đọc S-B:**
+  - **Y ≥ 0,945, chọn cao nhất ≥ 30/31 và T 0,75 không dưới 0,965:** làm sắc tiếp có tác dụng, không mất kỹ năng. Chấm 20 lượt × 10 seed. Nếu gộp 400 lượt ≥ 0,94 thì đề xuất thay bản nộp (Dũng duyệt): hơn D8 0,055, z ≈ 2,8.
+  - **0,92 ≤ Y < 0,945:**
+    - Entropy cuối ≤ 0,145 mà Y không lên: học sắc không chuyển thêm thành điểm. Dừng, chọn giữa D8 và B.
+    - Entropy > 0,15: ngân sách vẫn thiếu (dự đoán sai). Ghi lại, không chạy tiếp nếu Dũng không quyết.
+  - **Y < 0,92, hoặc chọn cao nhất ≤ 28/31, hoặc T 0,75 dưới 0,95:** làm sắc khóa thói quen. Dừng; B là ứng viên cuối.
+- **Sau khi chạy:** chấm checkpoint cuối (seed 7 + 11 song song), rồi chạy `sampling_errors.py`, `temperature_sweep.py` (T 0,75) và `pit_trace.py`. Học khoảng 20 phút, chấm và chẩn đoán khoảng 25 phút.
+
+### 31.5. Kết quả S-B (ghi 05/12/2026)
+
+Dũng chọn S-B. Học 19:05–19:24 (GPU cao nhất 72 °C, watchdog không phải dừng lần nào, máy cắm sạc suốt lượt), chấm xong 19:31, chẩn đoán xong 19:41. `check_rules.sh` trước và sau: không có điều sai. Thư mục `runs/2-3/tuning/cont-sharp4-lr-fromB-2.76m-seed1`.
+
+| | B (nền) | **S-B** | Dự đoán S-B | Ngưỡng dừng |
+|---|---|---|---|---|
+| Seed 7 / seed 11 | 93 / 90 | **94 / 88** | | |
+| **Y** | 0,915 | **0,91** | 0,945 (0,91–0,97) | < 0,92 |
+| Chọn cao nhất (31 lượt) | 31/31 | **28/31** (rơi hố x 2536 và x 2330, hết giờ x 3362) | ≥ 30/31 | ≤ 28/31 |
+| T 0,75 (200 lượt) | 195 (0,975) | **180 (0,90)** | ≥ 0,965 | < 0,95 |
+| Entropy ở 10% bước cuối | 0,179 | **0,161** (đầu chặng 0,173) | 0,13 (0,11–0,16) | |
+| Chết ở hố 2304–2592 (200 lượt) | 9 | **13** | | |
+| Chết ở vùng khác | 8 | 5 | | |
+
+- **Chạm cả ba ngưỡng dừng đã chốt:** Y < 0,92, chọn cao nhất 28/31, T 0,75 dưới 0,95. Làm sắc tiếp từ B đã khóa một thói quen sai. **Dừng; B là ứng viên cuối của 2-3.**
+- **Thói quen sai đo được** (`pit_trace.py`, 13 lượt rơi ở hố): 8 lượt rời cầu thấp ở đúng x 2455–2457 rồi buông A ngay sau 1 bước (NOOP), có lượt bấm sang trái giữa không trung. Năm lượt lặp gần như cùng một chuỗi hành động [phải+A+B, NOOP, trái, phải+B, A, trái]. Lượt qua vẫn nhảy như B (x 2421, giữ A 6 bước).
+- **Entropy gần như không giảm**, dù tốc độ học được giữ ở 1,1e-4 suốt nửa đầu chặng (0,173 → 0,161, dự đoán 0,13). Ngân sách tốc độ học đã tăng như tính, nhưng nó dùng để đổi hành vi (KL chạm đích 0,02) chứ không làm chính sách sắc lên.
+- **Phép ngoại suy ở Mục 31.2 sai.** Tốc độ giảm entropy của B trên nền C (đang học thêm kỹ năng) không áp được cho nền B (đã học xong). Ở nền đã hội tụ, đẩy thêm tốc độ học với β âm làm chính sách trôi sang thói quen khác thay vì sắc thêm.
+- **Bài học cho 2-3:** ở 2,46M bước, lượt B là điểm tốt nhất đo được (0,915 trên 400 lượt; 0,975 ở T 0,75). Ba cách đẩy tiếp đều không qua được nó:
+  - bắt đầu lại xa hơn (H1): 0,915 trên 400 lượt, kỹ năng kém hơn;
+  - làm sắc tiếp với tốc độ học cao (S-B): 0,91, mất kỹ năng;
+  - học thêm không đổi gì: không thử, vì trần tốc độ học gần 0.

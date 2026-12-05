@@ -64,7 +64,7 @@ SUBMITTED = [  # (nhãn, màn, [(lượt, hệ số nhân lợi tức)])
     ("1-1", "1-1", [("runs/1-1/confirm/c1-e0-f1-g0-seed4", 1.0)]),
     ("4-1", "4-1", [("runs/4-1/tuning/fast-819k", 1.0)]),
     ("2-3", "2-3", [("runs/2-3/tuning/batch2048-restart-1.84m-seed1", 1.0),
-                    ("runs/2-3/tuning/cont-gamma95-2.46m-seed1", 2.0)]),  # chặng 2 thưởng × 0,5: nhân lại 2
+                    ("runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1", 2.0)]),  # chặng 2 thưởng × 0,5: nhân lại 2
 ]
 
 
@@ -120,7 +120,7 @@ DEATHS = [  # (màn, cờ, [(nhãn, tệp chấm 100 lượt seed 7, màu)])
     ("4-1", 3593, [("cũ (1,20M)", "runs/4-1/from-scratch/eval/100-seed7_001200128.json", GRAY),
                    ("mới (0,82M)", "runs/4-1/tuning/fast-819k/eval/100-seed7_000819200.json", C[1])]),
     ("2-3", 3593, [("cũ (2,80M)", "runs/2-3/from-scratch-3m/eval/100-seed7_002801664.json", GRAY),
-                   ("mới (2,46M)", "runs/2-3/tuning/cont-gamma95-2.46m-seed1/eval/100-seed7_002457600.json",
+                   ("mới (2,46M)", "runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1/eval/100-seed7_002457600.json",
                     C[2])]),
 ]
 
@@ -177,13 +177,15 @@ RUNS_2_3 = [  # (nhãn, tổng bước, seed 7, seed 11, nhóm)
     ("C: B + bắt đầu lại", 1228800, 79, 77, "c"), ("C dài", 1843200, 84, 83, "c"),
     ("C dài, entropy âm", 1843200, 85, 81, "x"), ("γ 0,95 nối từ 1,23M", 1843200, 86, 82, "x"),
     ("γ 0,95 nối ngắn", 2150400, 88, 83, "x"), ("γ 0,9 nối (đối chứng)", 2457600, 85, 84, "x"),
-    ("γ 0,95 nối (nộp)", 2457600, 88, 87, "s"), ("γ 0,97 nối", 2457600, 85, 84, "x"),
+    ("γ 0,95 nối (nộp 29/11)", 2457600, 88, 87, "c"), ("γ 0,97 nối", 2457600, 85, 84, "x"),
+    ("γ 0,95 + entropy −0,004 (nộp)", 2457600, 93, 90, "s"), ("như trên, bắt đầu lại xa hơn", 2457600, 94, 92, "x"),
+    ("nối tiếp, làm sắc thêm", 2764800, 94, 88, "x"),
     ("bản nộp cũ, train.py", 2801664, 86, 87, "o"),
 ]
 
 
 def fig_runs_2_3():
-    fig, a1 = plt.subplots(figsize=(7.1, 2.35), dpi=150)
+    fig, a1 = plt.subplots(figsize=(7.1, 2.85), dpi=150)
     n = len(RUNS_2_3)
     for i, (label, steps, s7, s11, g) in enumerate(RUNS_2_3):
         yy = n - 1 - i
@@ -456,13 +458,13 @@ def fig_deaths_multi():
 
 
 def save(fig, name):
-    OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / f"{name}.svg")
-    fig.savefig(OUT / f"{name}.png", dpi=110)
+    if OUT.exists():  # bản nháp docs/report đã xóa ngày 04/12/2026; chỉ ghi svg/png khi thư mục còn
+        fig.savefig(OUT / f"{name}.svg")
+        fig.savefig(OUT / f"{name}.png", dpi=110)
     PAPER.mkdir(parents=True, exist_ok=True)  # bản vector cho bài báo LaTeX (docs/paper/)
     fig.savefig(PAPER / f"{name}.pdf")
     plt.close(fig)
-    print("đã ghi", OUT / f"{name}.svg")
+    print("đã ghi", PAPER / f"{name}.pdf")
 
 
 FIGS = {"curves": fig_curves, "deaths": fig_deaths, "runs-2-3": fig_runs_2_3, "multi-level": fig_multi_level,

@@ -1,4 +1,4 @@
-# Cấu hình nộp của màn 2-3 từ 29/11/2026, chặng 2 trên 2: submission/2-3.pt = runs/2-3/tuning/cont-gamma95-2.46m-seed1,
+# Cấu hình nộp của màn 2-3 từ 29/11 tới 05/12/2026 (nay là configs/group-2-3-fast-sharp-cont.yaml), chặng 2 trên 2: submission/2-3.pt = runs/2-3/tuning/cont-gamma95-2.46m-seed1,
 # bước 2.457.600.
 #
 # Học chuyển giao từ checkpoint của chính nhóm (đề bài, Mục 3.4): nối tiếp checkpoint 1.843.200 của chặng 1

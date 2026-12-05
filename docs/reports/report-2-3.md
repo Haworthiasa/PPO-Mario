@@ -1,8 +1,10 @@
 # Báo cáo màn 2-3
 
-Cập nhật lần cuối: 29/11/2026: thêm phép thử 1 (một mạng 14 màn có học 2-3, `runs/more-levels/probe1-gamma97`), Mục 1, 2, 4 và 7. Lần trước: 29/11/2026, 16:40. **Bản nộp 2-3 đổi ngày 29/11/2026** sang mạng γ 0,95 nối tiếp, 2.457.600 bước (`runs/2-3/tuning/cont-gamma95-2.46m-seed1`); lệnh chấm của đề cho 19/20 (`submission/ket-qua-2-3.json`). Trong báo cáo, "bản nộp" không kèm chữ "mới" là mạng 3M nộp trước ngày đó (`runs/2-3/from-scratch-3m`, bước 2.801.664).
+**Bản nộp 2-3 đổi ngày 05/12/2026** sang lượt B (`runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1`, 2.457.600 bước, cấu hình `configs/group-2-3-fast.yaml` rồi `configs/group-2-3-fast-sharp-cont.yaml`); lệnh chấm của đề cho 18/20 (`submission/ket-qua-2-3.json`), trùng lần chấm 10 seed. Trong các mục viết trước ngày đó, "bản nộp mới" là mạng γ 0,95 nộp 29/11–05/12/2026 (D8, `runs/2-3/tuning/cont-gamma95-2.46m-seed1`).
 
-Màn 2-3 có mười hai lượt một màn:
+Cập nhật lần cuối: 05/12/2026, 20:10: thay bản nộp bằng lượt B: đầu báo cáo, Mục 1. Lần trước: 05/12/2026, 19:50: thêm lượt S-B, làm sắc tiếp từ lượt B tới 2.764.800 bước (`runs/2-3/tuning/cont-sharp4-lr-fromB-2.76m-seed1`, Y 0,91; mất kỹ năng, dừng): Mục 1, 2, 4. Lần trước: 05/12/2026: đo theo nhiệt độ cho lượt B và H1 (B: 195/200 ở T 0,75, 199/200 ở T 0,5; H1: 188 và 190): Mục 4. Lần trước: 04/12/2026, 16:55: chấm lượt H1 20 lượt × 10 seed (180/200; gộp 400 lượt bằng đúng lượt B, 366/400; bản nộp giữ nguyên): Mục 1, 4. Lần trước: 04/12/2026, 13:05: thêm lượt H1, như lượt B nhưng bắt đầu lại xa chỗ chết hơn (`runs/2-3/tuning/cont-gamma95sharp-r12-2.46m-seed1`, Y 0,93; chết ở hố không giảm): Mục 1, 2, 4. Lần trước: 04/12/2026, 11:10: chấm lượt B 20 lượt × 10 seed (183/200, bản nộp mới 179/200; bản nộp giữ nguyên): Mục 1, 4. Lần trước: 04/12/2026: thêm lượt B, γ 0,95 cùng hệ số entropy −0,004 nối từ lượt C dài (`runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1`, Y 0,915), và phép chấm theo nhiệt độ của bản nộp: Mục 1, 2, 4, 7. Lần trước: 29/11/2026: thêm phép thử 1 (một mạng 14 màn có học 2-3, `runs/more-levels/probe1-gamma97`), Mục 1, 2, 4 và 7. Lần trước: 29/11/2026, 16:40. **Bản nộp 2-3 đổi ngày 29/11/2026** sang mạng γ 0,95 nối tiếp, 2.457.600 bước (`runs/2-3/tuning/cont-gamma95-2.46m-seed1`); lệnh chấm của đề cho 19/20 (`submission/ket-qua-2-3.json`). Trong báo cáo, "bản nộp" không kèm chữ "mới" là mạng 3M nộp trước ngày đó (`runs/2-3/from-scratch-3m`, bước 2.801.664).
+
+Màn 2-3 có mười bốn lượt một màn:
 - hai lượt cũ;
 - lượt mang cấu hình tối ưu ở 1-1 sang (`runs/2-3/tuning/best-seed1`);
 - lượt B: cùng cấu hình nhưng 2.048 mẫu mỗi lần cập nhật (`runs/2-3/tuning/batch2048-seed1`);
@@ -10,7 +12,10 @@ Màn 2-3 có mười hai lượt một màn:
 - lượt C dài 1,84M bước (`runs/2-3/tuning/batch2048-restart-1.84m-seed1`);
 - lượt C dài 1,84M bước với chính sách sắc hơn, hệ số entropy 0,01 → −0,004 (`runs/2-3/tuning/batch2048-restart-1.84m-sharp-seed1`);
 - hai lượt nối tiếp từ checkpoint 1,84M của lượt C dài, thêm 614.400 bước: γ 0,95 (`runs/2-3/tuning/cont-gamma95-2.46m-seed1`, **bản nộp mới**) và đối chứng γ 0,9 (`runs/2-3/tuning/cont-control-2.46m-seed1`);
-- ba lượt nối tiếp khác: γ 0,95 từ checkpoint 1,23M của lượt C, tổng 1,84M; γ 0,95 tổng 2,15M; γ 0,97 tổng 2,46M.
+- ba lượt nối tiếp khác: γ 0,95 từ checkpoint 1,23M của lượt C, tổng 1,84M; γ 0,95 tổng 2,15M; γ 0,97 tổng 2,46M;
+- lượt B (04/12): nối từ checkpoint 1,84M của lượt C dài, γ 0,95 như bản nộp mới, thêm hệ số entropy −0,004 cố định (`runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1`);
+- lượt H1 (04/12): như lượt B, chỉ đổi ba khóa bắt đầu lại để điểm bắt đầu lại cách chỗ chết từ 12 bước trở lên (`runs/2-3/tuning/cont-gamma95sharp-r12-2.46m-seed1`);
+- lượt S-B (04/12): nối từ checkpoint cuối của lượt B thêm 307.200 bước, hệ số entropy −0,004 và trần tốc độ học đầu chặng 2e-4 (`runs/2-3/tuning/cont-sharp4-lr-fromB-2.76m-seed1`).
 
 Lượt 8 màn không huấn luyện màn này. Phép thử 1 (`runs/more-levels/probe1-gamma97`) là mạng nhiều màn đầu tiên học 2-3: một mạng 14 màn nối tiếp lượt 8 màn, 154.006 bước riêng trên 2-3; chỉ checkpoint cuối được chấm.
 
@@ -20,7 +25,10 @@ Quy ước: **bước** là bước tác tử. **Số chấm** là kết quả c
 
 | Mạng | Checkpoint | 100 lượt, seed 7 | 100 lượt, seed 11 | 20 lượt, seed 2026 | 20 lượt × 10 seed chấm |
 |---|---|---|---|---|---|
-| Chỉ học 2-3, lượt C dài rồi nối 614.400 bước với γ 0,95 (thưởng × 0,5) (**bản nộp mới**, `submission/2-3.pt`, từ 29/11/2026) | `runs/2-3/tuning/cont-gamma95-2.46m-seed1`, bước 2.457.600 | **88/100** | **87/100** | **19/20** | **179/200, 10/10 seed ≥ 16** |
+| Chỉ học 2-3, lượt C dài rồi nối 614.400 bước với γ 0,95 (thưởng × 0,5) (bản nộp 29/11–05/12/2026, D8) | `runs/2-3/tuning/cont-gamma95-2.46m-seed1`, bước 2.457.600 | **88/100** | **87/100** | **19/20** | **179/200, 10/10 seed ≥ 16** |
+| Chỉ học 2-3, lượt C dài rồi nối 614.400 bước với γ 0,95 và hệ số entropy −0,004 (lượt B; **bản nộp**, `submission/2-3.pt`, từ 05/12/2026) | `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1`, bước 2.457.600 | **93/100** | **90/100** | 18/20 | **183/200, 10/10 seed ≥ 16** (thấp nhất 17) |
+| Như lượt B, bắt đầu lại từ 12 bước trở lên trước chỗ chết (lượt H1, 04/12/2026) | `runs/2-3/tuning/cont-gamma95sharp-r12-2.46m-seed1`, bước 2.457.600 | **94/100** | **92/100** | 19/20 | **180/200, 10/10 seed ≥ 16** (thấp nhất 17) |
+| Nối tiếp lượt B thêm 307.200 bước để làm sắc (lượt S-B, 04/12/2026) | `runs/2-3/tuning/cont-sharp4-lr-fromB-2.76m-seed1`, bước 2.764.800 | 94/100 | 88/100 | chưa chấm | không chấm (chạm ngưỡng dừng) |
 | Chỉ học 2-3, 3 triệu bước (bản nộp tới 29/11/2026) | `runs/2-3/from-scratch-3m`, bước 2.801.664 | 86/100 | 87/100 | 18/20 | 172/200, 8/10 seed ≥ 16 |
 | Chỉ học 2-3, lượt C dài rồi nối 614.400 bước với γ 0,9 (đối chứng) | `runs/2-3/tuning/cont-control-2.46m-seed1`, bước 2.457.600 | 85/100 | 84/100 | chưa chấm | – |
 | Chỉ học 2-3, lượt C (1,23M) rồi nối 614.400 bước với γ 0,95, tổng 1,84M | `runs/2-3/tuning/cont-gamma95-from1.23m-1.84m-seed1`, bước 1.843.200 | 86/100 | 82/100 | chưa chấm | – |
@@ -33,7 +41,7 @@ Quy ước: **bước** là bước tác tử. **Số chấm** là kết quả c
 | Chỉ học 2-3, 1,2 triệu bước, cấu hình tối ưu ở 1-1 | `runs/2-3/tuning/best-seed1`, bước 1.228.800 | 67/100 | 66/100 | chưa chấm | – |
 | Chỉ học 2-3, 1,2 triệu bước | `runs/2-3/from-scratch`, bước 1.200.128 | 55/100 | chưa chấm | 9/20 | – |
 
-Bản nộp cũ vượt ngưỡng, nhưng sát ngưỡng hơn 1-1 và 4-1: gộp hai seed là 173/200. **Lượt C dài 1,84M bước là lượt đầu tiên dưới 3M bước vượt ngưỡng.** Chấm 20 lượt với 10 seed, nó ngang bản nộp (85,0% so với 86,0%) với 61% số bước (`docs/optimize-1-1.md`, Mục 24.7). Làm chính sách sắc hơn (hệ số entropy xuống −0,004) không tăng Y (0,83 so với 0,835): chỗ chết dồn từ đầu màn và đoạn cá sang vùng 2304–2592 (Mục 25.5). **Nối thêm 614.400 bước với γ 0,95 cho Y 0,875; nối thêm cùng số bước với γ 0,9 chỉ được 0,845** (`docs/optimize-1-1.md`, Mục 28). **Chấm 20 lượt × 10 seed, mạng γ 0,95 được 179/200 (89,5%), 10/10 seed ≥ 16, seed 2026 được 19/20: cao nhất của 2-3, với 82% số bước của bản nộp cũ** (Mục 28.6). Mạng này thay bản nộp ngày 29/11/2026; chạy lại lệnh chấm của đề trên `submission/2-3.pt` cho đúng 19/20 như lần chấm trước, cùng từng vị trí x. Cấu hình: `configs/group-2-3-fast.yaml` (chặng 1) và `configs/group-2-3-fast-cont.yaml` (chặng 2). Chưa có mạng nhiều màn nào học 2-3 tới ngưỡng: mạng 14 màn của phép thử 1 mới có 154.006 bước riêng trên 2-3 và được 0/200 (Mục 4).
+Bản nộp cũ vượt ngưỡng, nhưng sát ngưỡng hơn 1-1 và 4-1: gộp hai seed là 173/200. **Lượt C dài 1,84M bước là lượt đầu tiên dưới 3M bước vượt ngưỡng.** Chấm 20 lượt với 10 seed, nó ngang bản nộp (85,0% so với 86,0%) với 61% số bước (`docs/optimize-1-1.md`, Mục 24.7). Làm chính sách sắc hơn (hệ số entropy xuống −0,004) không tăng Y (0,83 so với 0,835): chỗ chết dồn từ đầu màn và đoạn cá sang vùng 2304–2592 (Mục 25.5). **Nối thêm 614.400 bước với γ 0,95 cho Y 0,875; nối thêm cùng số bước với γ 0,9 chỉ được 0,845** (`docs/optimize-1-1.md`, Mục 28). **Chấm 20 lượt × 10 seed, mạng γ 0,95 được 179/200 (89,5%), 10/10 seed ≥ 16, seed 2026 được 19/20: cao nhất của 2-3, với 82% số bước của bản nộp cũ** (Mục 28.6). Mạng này thay bản nộp ngày 29/11/2026; chạy lại lệnh chấm của đề trên `submission/2-3.pt` cho đúng 19/20 như lần chấm trước, cùng từng vị trí x. Cấu hình: `configs/group-2-3-fast.yaml` (chặng 1) và `configs/group-2-3-fast-cont.yaml` (chặng 2). **Lượt B (04/12/2026) cùng số bước, thêm hệ số entropy −0,004, được 183/200 trên 10 seed và 366/400 (0,915) gộp cả hai lần chấm**, hơn bản nộp mới 0,03. Hiệu này chưa chắc về thống kê và thiếu một lượt so với mức đã chốt, nên bản nộp giữ nguyên (Mục 4). Lượt H1 (như lượt B, bắt đầu lại xa chỗ chết hơn) được 180/200 trên 10 seed và cũng 366/400 gộp, bằng đúng lượt B. Chưa có mạng nhiều màn nào học 2-3 tới ngưỡng: mạng 14 màn của phép thử 1 mới có 154.006 bước riêng trên 2-3 và được 0/200 (Mục 4).
 
 ## 2. Các lượt chạy có huấn luyện 2-3
 
@@ -49,6 +57,9 @@ Mọi lượt đều dùng seed 1, γ = 0,9, bộ hành động `simple`. Hai l�
 | `runs/2-3/tuning/batch2048-restart-1.84m-seed1` (lượt C dài, 29/11) | 1 | 1.843.200 | 1.843.200 | như lượt C; hai lịch kéo dài theo số bước | 74% ở 400k bước cuối (chỉ tính lượt từ đầu màn) |
 | `runs/2-3/tuning/batch2048-restart-1.84m-sharp-seed1` (lượt C dài, chính sách sắc, 29/11) | 1 | 1.843.200 | 1.843.200 | như lượt C dài, nhưng hệ số entropy 0,01 → −0,004 (qua 0 ở 71% số bước) | 81% ở 10% bước cuối; entropy cuối 0,19 (lượt C dài: 0,30) |
 | `runs/2-3/tuning/cont-gamma95-2.46m-seed1` (nối từ lượt C dài, 29/11) | 1 | 2.457.600 (1.843.200 + 614.400) | 2.457.600 | như lượt C dài, nhưng γ 0,95 và thưởng × 0,5 ở phần nối; lịch trần tốc độ học và entropy tính theo tổng 2.457.600 | 89% ở 10% bước cuối |
+| `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1` (lượt B, nối từ lượt C dài, 04/12) | 1 | 2.457.600 (1.843.200 + 614.400) | 2.457.600 | như bản nộp mới, nhưng hệ số entropy −0,004 cố định cả phần nối | 88% ở 10% bước cuối; entropy cuối 0,179 (bản nộp mới: 0,249) |
+| `runs/2-3/tuning/cont-gamma95sharp-r12-2.46m-seed1` (lượt H1, nối từ lượt C dài, 04/12) | 1 | 2.457.600 (1.843.200 + 614.400) | 2.457.600 | như lượt B, bắt đầu lại: lưu mỗi 24 bước, tuổi bản lưu 12–48, mỗi điểm dùng 8 lần | 93% ở 10% bước cuối; entropy cuối 0,162 |
+| `runs/2-3/tuning/cont-sharp4-lr-fromB-2.76m-seed1` (lượt S-B, nối từ lượt B, 04/12) | 1 | 2.764.800 (2.457.600 + 307.200) | 2.764.800 | như lượt B, thêm `lr_max` 1,8e-3 (trần đầu chặng 2e-4) | 89% ở 10% bước cuối; entropy cuối 0,161 |
 | `runs/2-3/tuning/cont-control-2.46m-seed1` (nối từ lượt C dài, đối chứng, 29/11) | 1 | 2.457.600 (1.843.200 + 614.400) | 2.457.600 | như lượt C dài, chỉ học thêm | 85% ở 10% bước cuối |
 | `runs/more-levels/probe1-gamma97` (phép thử 1, 29/11; GPU, 14 × 256, γ 0,97, λ 0,95, thưởng × 0,3, entropy 0,01 → 0,001) | 14 | 1.505.280 (nối tiếp lượt 8 màn ở bước 9.998.336) | 154.006 | luật KL (mục tiêu 0,02), trần 4e-4 giảm về 0 | 0% |
 
@@ -208,6 +219,64 @@ Cả hai nạp mạng, optimizer và bộ đếm bước từ checkpoint 1.843.2
 - **Nối ngắn hơn hoặc γ cao hơn đều kém hơn:** nối 307.200 bước với γ 0,95 (tổng 2,15M) được Y 0,855; nối 614.400 bước với γ 0,97 (thưởng × 0,3) được 0,845, ngang đối chứng.
 - **Chuyển γ sớm hơn không giúp:** nối 614.400 bước với γ 0,95 từ checkpoint 1,23M của lượt C (`runs/2-3/tuning/cont-gamma95-from1.23m-1.84m-seed1`, tổng 1,84M) chỉ đạt Y 0,84, ngang lượt C 1,84M. Chết ở vùng 2592–3136 tăng lên 12/200, phần lớn ở x 2907–2922.
 
+### Lượt B: γ 0,95 cùng hệ số entropy âm (`runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1`, 04/12)
+
+**Phép đo dẫn tới lượt này** (`experiments/temperature_sweep.py`, chạy như `evaluate.py` nhưng lấy mẫu từ p^(1/T); chỉ để chẩn đoán, mạng nộp vẫn được chấm ở T = 1). Bản nộp mới ở bước 2.457.600:
+
+| T | 100 lượt seed 7 | 100 lượt seed 11 | Entropy |
+|---|---|---|---|
+| 1 (như đề chấm) | 88 | 87 | 0,245 |
+| 0,75 | 98 | 93 | 0,180 |
+| 0,5 | 96 | 98 | 0,118 |
+
+Kỹ năng đã có trong mạng; phần hỏng chủ yếu do bốc trúng hành động xác suất thấp. Vì vậy lượt B học lại phần nối của bản nộp mới từ cùng checkpoint 1,84M, cùng số bước, chỉ đổi hệ số entropy thành −0,004 cố định để mạng tự sắc lên. Tính toán và dự đoán ghi trước ở `docs/optimize-1-1.md`, Mục 29; kết quả ở Mục 29.7.
+
+| Vùng x (chết, 200 lượt seed 7 + 11) | < 1664 | 1664–2080 (đoạn cá) | 2080–2304 | 2304–2592 (hố lên bục cao) | 2592–3136 | ≥ 3136 | Chạm cờ |
+|---|---|---|---|---|---|---|---|
+| Bản nộp mới (γ 0,95) | 4 | 6 | 0 | 8 | 3 | 4 | 175/200 |
+| **Lượt B** | 2 | 3 | 1 | **9** | 1 | 1 | **183/200** |
+
+- **Y = 0,915**, cao nhất của 2-3, ở cùng 2,46M bước với bản nộp mới (0,875). Dự đoán ghi trước 0,90 (0,85–0,94). Hiệu +0,04 chưa có ý nghĩa thống kê (z ≈ 1,3).
+- Chọn cao nhất 31/31 (bản nộp mới 30/31): làm sắc ở chặng cuối không làm mất kỹ năng, khác lượt C 1,84M sắc.
+- Mọi vùng đều bớt chết, trừ hố lên bục cao (x 2487–2563): 9 trên 17 lượt hỏng. Đo lại (`experiments/pit_trace.py`, `docs/optimize-1-1.md` Mục 30.1): tốc độ lúc tới cầu thấp luôn tối đa. Lượt rơi là do nhảy muộn từ cầu thấp (x 2481–2492, so với trung vị 2421 của lượt qua) hoặc buông A sớm. Quyết định gây hỏng vì vậy nằm trong khoảng 20 bước cuối, không phải ở x khoảng 1800 như ghi lúc đầu.
+- Chấm 20 lượt × 10 seed (Dũng chọn chấm dù Y dưới 0,92 một chút): B được 18 19 19 17 18 17 19 18 19 19 (seed 2026 trước), tức 183/200. Bản nộp mới được 179/200 trên cùng các seed. B kém bản nộp mới một lượt ở seed 2026 (18 so với 19).
+- Gộp 400 lượt (seed 7 + 11 và 10 seed), B được 366/400 (0,915), bản nộp mới 354/400 (0,885). Hiệu 0,03 chưa có ý nghĩa thống kê (z ≈ 1,4). Theo mức đã chốt (≥ 184/200 mới đề xuất thay), **bản nộp giữ nguyên**.
+- Trên 400 lượt, làm sắc bớt chết ở nửa sau màn (từ x 2592 trở đi: 19 → 5 lượt) nhưng không bớt ở hố lên bục cao (12 → 16). Hố giờ là 16 trên 34 lượt hỏng của B. Bảng đầy đủ ở `docs/optimize-1-1.md`, Mục 29.8.
+
+### Lượt H1: bắt đầu lại xa chỗ chết hơn (`runs/2-3/tuning/cont-gamma95sharp-r12-2.46m-seed1`, 04/12)
+
+Như lượt B (nền C 1,84M, γ 0,95, hệ số entropy −0,004, 614.400 bước), chỉ đổi `failure_restart`: `backup_every` 16 → 24, `min_age` 6 → 12, `max_uses` 4 → 8. Lý do: ở lượt B, hơn nửa số lần bắt đầu lại ở hố xuất phát khi đã quá muộn để nhảy (`docs/optimize-1-1.md`, Mục 30.2–30.3). Kết quả ở Mục 30.5.
+
+| Chết theo vùng x (200 lượt seed 7 + 11) | < 1664 | đoạn cá | 2080–2304 | hố lên bục cao | 2592–3136 | ≥ 3136 | Chạm cờ |
+|---|---|---|---|---|---|---|---|
+| Lượt B | 2 | 3 | 1 | 9 | 1 | 1 | 183/200 |
+| **Lượt H1** | 1 | 2 | 0 | **9** | 1 | 1 | **186/200** |
+
+- **Y = 0,93**, cao nhất của 2-3 ở 2,46M bước, nhưng chỉ hơn lượt B 0,015 (trong độ nhiễu).
+- Lúc học, cơ chế chạy đúng: điểm bắt đầu lại ở hố cách chỗ chết trung vị 22 bước (lượt B: 12), chạm cờ 0,46 (0,37), lượt từ đầu màn chết ở hố 4,3% (6,3%).
+- **Lúc chấm, hố không bớt:** vẫn 9 lượt rơi, cùng kiểu nhảy muộn hoặc giữ A chưa đủ (`experiments/pit_trace.py`).
+- Chọn cao nhất 29/31 (lượt B 31/31); hai lượt hỏng ở x 3241 và 3426, không ở hố.
+- Chấm 20 lượt × 10 seed: 19 18 18 18 17 18 18 18 19 17 (seed 2026 trước), tức 180/200. Lượt B được 183/200, bản nộp mới 179/200.
+- **Gộp 400 lượt, lượt H1 và lượt B bằng nhau (366/400, 0,915)**, chết ở hố 15 và 16. Cửa sổ bắt đầu lại mới không đổi được kết quả chấm; bản nộp giữ nguyên (`docs/optimize-1-1.md`, Mục 30.6).
+- **Đo theo nhiệt độ (chỉ chẩn đoán), 200 lượt seed 7 + 11:** lượt B được 195/200 ở T 0,75 và 199/200 ở T 0,5; lượt H1 chỉ được 188 và 190, rơi ở hố 6 lần kể cả ở T 0,5. Vậy lượt B là mạng duy nhất đã có kỹ năng cho 95% trở lên; lượt H1 gần trần của chính nó (`docs/optimize-1-1.md`, Mục 30.7).
+
+### Lượt S-B: làm sắc tiếp từ lượt B (`runs/2-3/tuning/cont-sharp4-lr-fromB-2.76m-seed1`, 04/12)
+
+Nối từ checkpoint cuối của lượt B thêm 307.200 bước (tổng 2.764.800), hệ số entropy −0,004, `lr_max` 1,8e-3 để trần đầu chặng là 2e-4 như chặng của lượt B. Mục tiêu: hạ entropy từ 0,18 xuống khoảng 0,13, mức lượt B đạt 195/200 khi chia logit với T 0,75 (`docs/optimize-1-1.md`, Mục 31).
+
+| | Lượt B | **Lượt S-B** |
+|---|---|---|
+| Seed 7 / seed 11 | 93 / 90 | 94 / 88 |
+| Chọn cao nhất | 31/31 | 28/31 |
+| T 0,75 (200 lượt) | 195 | 180 |
+| Entropy cuối | 0,179 | 0,161 |
+| Chết ở hố (200 lượt) | 9 | 13 |
+
+- **Mất kỹ năng: chạm cả ba ngưỡng dừng đã chốt.** Không chấm 10 seed.
+- 8 trong 13 lượt rơi ở hố nhảy từ đúng x 2455–2457 rồi buông A sau 1 bước, có lượt bấm sang trái giữa không trung: một thói quen sai mới, lặp lại gần như y hệt.
+- Entropy gần như không giảm (dự đoán 0,13): ở nền đã học xong, tốc độ học cao với β âm làm chính sách trôi sang hành vi khác thay vì sắc thêm.
+- Lượt B vẫn là mạng tốt nhất của 2-3.
+
 ### Phép thử 1: 2-3 trong một mạng 14 màn, γ 0,97 (`runs/more-levels/probe1-gamma97`, 29/11)
 
 2-3 được đưa vào phép thử chủ yếu để đo độ lệch của luật đoán chi phí $q_{150}$ ở màn có vùng α < 1 (`docs/more-levels.md`, Mục 2 và 4). Chỉ checkpoint cuối được chấm; kết quả đủ ở Mục 5–6 của tài liệu đó.
@@ -323,6 +392,7 @@ Các cột trừ cột đầu đều gộp 200 lượt seed 7 + 11.
 - Học 2-3 cùng các màn khác trong một mạng thì nhanh hơn hay chậm hơn tính theo bước riêng (ở 1-1 và 4-1 đã có số; ở 2-3 mới có phép thử 1, Mục 4: 154 nghìn bước riêng, chưa đủ để so).
 - Vì sao hai mạng nhiều màn dừng ở x = 146 trên 2-3 trong khi hai mạng một màn đi qua được chỗ đó.
 - Mọi kết quả mới có một seed huấn luyện.
+- Bắt đầu lại xa hơn (12–30 bước trước chỗ chết, thay vì trung vị 12 bước) có dạy được cú nhảy từ cầu thấp lên bục cao không. Hiện hơn nửa số lần bắt đầu lại ở hố xuất phát khi đã quá muộn để nhảy (`docs/optimize-1-1.md`, Mục 30).
 - Vì sao cấu hình mới không làm 2-3 nhanh hơn dù làm 1-1 và 4-1 nhanh hơn rõ (`docs/optimize-1-1.md`, Mục 14 và 22). Ở bốn vùng khó, mỗi lần Mario tới vùng dạy được ít hơn ở 1-1 (α ≈ 0,7 so với 1,2–1,6).
 - Ba hướng đã ghi:
   - 2.048 mẫu mỗi lần cập nhật đã chạy (lượt B): sớm hơn nhưng Y chỉ tăng 0,04.
@@ -347,3 +417,12 @@ Các hướng mở rộng chung cho mọi màn ở `docs/extension-directions.md
 | 29/11/2026 | Thay bản nộp 2-3 bằng mạng γ 0,95, bước 2.457.600 (lệnh chấm của đề: 19/20); thêm `configs/group-2-3-fast.yaml` và `configs/group-2-3-fast-cont.yaml`: đầu báo cáo, Mục 1. |
 | 29/11/2026 | Thêm phép thử 1 (`runs/more-levels/probe1-gamma97`: một mạng 14 màn, γ 0,97, nối tiếp lượt 8 màn; 2-3 được 0/200 sau 154.006 bước riêng; luật $q_{150}$ đoán 0,56M so với khoảng 2M thật, hệ số sửa 3,57): đầu báo cáo, Mục 1, 2, 4, 7. |
 | 30/11/2026 | Sửa quyết định ở Mục 4 theo trần 10M bước của nhóm (phép thử 1 quá trần, chỉ là phép đo). |
+| 04/12/2026 | Thêm phép chấm theo nhiệt độ của bản nộp mới và lượt B `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1` (γ 0,95 + hệ số entropy −0,004, 2.457.600 bước, Y 0,915): đầu báo cáo, Mục 1, 2, 4, 7. |
+| 04/12/2026 | Chấm lượt B 20 lượt × 10 seed (`runs/eval-seeds/2-3-g95sharp-2.46m`): 183/200, seed 2026 được 18/20; bản nộp mới 179/200. Thiếu một lượt so với mức 184 đã chốt nên bản nộp giữ nguyên: Mục 1, 4. |
+| 04/12/2026 | Đo lại cú nhảy lên bục cao của lượt B (`experiments/pit_trace.py`): hỏng do nhảy muộn hoặc buông A sớm trong khoảng 20 bước cuối, không do tốc độ. Sửa kết luận "x khoảng 1800" ở Mục 4 và 7; phân tích chặng nhắm hố ở `docs/optimize-1-1.md`, Mục 30 (chưa chạy). |
+| 04/12/2026 | Thêm lượt H1 `runs/2-3/tuning/cont-gamma95sharp-r12-2.46m-seed1` (bắt đầu lại từ 12 bước trở lên trước chỗ chết, 2.457.600 bước, Y 0,93; chết ở hố vẫn 9/200): đầu báo cáo, Mục 1, 2, 4. |
+| 04/12/2026 | Chấm lượt H1 20 lượt × 10 seed (`runs/eval-seeds/2-3-g95sharp-r12-2.46m`): 180/200, seed 2026 được 19/20; gộp 400 lượt bằng lượt B. Bản nộp giữ nguyên: Mục 1, 4. |
+| 05/12/2026 | Đo theo nhiệt độ cho lượt B và H1 (`experiments/temperature_sweep.py`, kết quả ở `eval/temperature/` của mỗi lượt): Mục 4. |
+| 05/12/2026 | Phân tích chặng làm sắc tiếp từ lượt B ở `docs/optimize-1-1.md`, Mục 31 (chưa chạy; đề xuất S-B: thêm 307.200 bước, tổng 2.764.800, β −0,004, `lr_max` 1,8e-3). |
+| 05/12/2026 | Thêm lượt S-B `runs/2-3/tuning/cont-sharp4-lr-fromB-2.76m-seed1` (làm sắc tiếp từ lượt B, 2.764.800 bước, Y 0,91; chọn cao nhất 28/31, T 0,75 được 180/200; mất kỹ năng, dừng): đầu báo cáo, Mục 1, 2, 4. |
+| 05/12/2026 | **Thay bản nộp 2-3 bằng lượt B** (Dũng duyệt): `submission/2-3.pt` = `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1/checkpoints/step_002457600.pt`; lệnh chấm của đề 18/20; cấu hình `configs/group-2-3-fast-sharp-cont.yaml`: đầu báo cáo, Mục 1. |
