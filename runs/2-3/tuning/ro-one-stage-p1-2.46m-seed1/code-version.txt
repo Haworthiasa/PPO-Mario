@@ -1,0 +1,4 @@
+0f2b4d1f9e41f1f48821795a8c8fbb402e580b95
+
+# Chạy trong bản clone WSL (~/PPO-Mario-wsl, RTX 5060 Ti); mario_ppo/*.py trùng từng byte với commit trên.
+# Lệnh: python -m mario_ppo.train_joint --config configs/group-2-3-ro-one-stage.yaml seed=1 run_dir=runs/2-3/tuning/ro-one-stage-p1-2.46m-seed1
