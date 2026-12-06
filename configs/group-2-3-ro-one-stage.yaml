@@ -1,0 +1,67 @@
+# Màn 2-3, chạy MỘT lần (không nối checkpoint, không đổi γ hay thang thưởng giữa chừng), 2.457.600 bước.
+# Giống configs/group-2-3-ro-fast.yaml (chặng 1 của bản nộp right_only) trừ ba chỗ:
+#   - run_dir;
+#   - algo.total_steps = 2.457.600 (chặng 1 là 1.843.200), nên trần tốc độ học = 8e-4·(1 − t/2.457.600);
+#   - algo.ent_schedule thay cho algo.ent_coef_final: hệ số entropy 0,01 → 0,001 tuyến tính tới 1.843.200 (đúng đường
+#     của chặng 1), → −0,004 tuyến tính tới 1.945.600 (qua 0 ở 1.863.680), rồi giữ −0,004 tới hết.
+# γ 0,9 và thưởng như chặng 1 suốt lượt. Phương án P1; số đo nền ở docs/optimize-1-1.md, Mục 32.
+# Chạy:
+#   python -m mario_ppo.train_joint --config configs/group-2-3-ro-one-stage.yaml
+levels: ["2-3"]
+seed: 1
+device: cuda
+run_dir: runs/2-3/tuning/ro-one-stage-p1-2.46m-seed1
+resume: null
+torch_threads: 6
+checkpoint_every: 102_400
+eval_episodes: 0
+eval_max_steps: 3000
+video: false
+env:
+  actions: right_only
+  frame_skip: 4
+  frame_stack: 4
+  size: 84
+  weights: [1.0, 1.0, 2.0, 0.0, 0.0]
+  noop_max: 30
+  normalize_reward: false
+  max_no_progress_steps: 200
+  flag_bonus: 2.0
+  failure_restart:
+    prob: 0.5
+    pool: 4
+    max_uses: 4
+    backup_every: 16
+    min_age: 6
+    max_age: 48
+    min_time: 100
+    spares: 3
+model: {}
+algo:
+  num_envs: 16
+  num_steps: 128
+  num_minibatches: 8
+  update_epochs: 10
+  total_steps: 2_457_600
+  lr: 1.5e-4
+  anneal_lr: true
+  adam_eps: 1.0e-5
+  gamma: 0.9
+  gae_lambda: 0.95
+  clip_coef: 0.15
+  clip_vloss: false
+  norm_adv: true
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  target_kl: 0.03
+  lr_control:
+    kl_target: 0.02
+    factor: 1.5
+    lr_min: 1.0e-5
+    lr_max: 8.0e-4
+  ent_schedule:                 # thay cho ent_coef_final (mario_ppo/train_joint.py, mục 8)
+    - [0, 0.01]
+    - [1_843_200, 0.001]
+    - [1_945_600, -0.004]
+    - [2_457_600, -0.004]
