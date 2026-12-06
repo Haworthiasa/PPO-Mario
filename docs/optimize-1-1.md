@@ -2259,3 +2259,47 @@ Luật lọc chốt trước khi chạy: cả hai seed sau chặng 1 phải trê
 
 - Thư mục lượt ở `runs/2-3/tuning/`: `rerun-*-seed1`, `*-seed2`, `ro-*-seed{1,2,3}`, `impala-*-seed{1,2}`, `batch2048-restart-2.46m-seed{1,2}`, `*-3.07m-*`. Mỗi thư mục có `config.yaml`, `progress.csv`, `episodes.csv`, `eval/` và `code-version.txt`. Các lượt chạy ở `runs/explore/`, `runs/fix/`, `runs/rerun/` của bản clone WSL rồi được chuyển vào đây; trong `config.yaml` chỉ `run_dir` và `resume` đổi theo đường mới (ghi ở cuối `code-version.txt`).
 - Checkpoint 1.843.200 của các lượt chặng 1 có ở máy chạy, không có trên GitHub (như mọi checkpoint khác ngoài `submission/`).
+
+## 33. Chạy 1 lần thay cho 2 chặng ở 2-3 (ghi 07/12/2026)
+
+Mục tiêu: một cấu hình, một lệnh chạy, không nối checkpoint, không đổi γ hay thang thưởng giữa chừng. Mã mới: khóa `algo.ent_schedule` (lịch hệ số entropy β nhiều đoạn, nội suy tuyến tính giữa các mốc; `mario_ppo/train_joint.py`, mục 8; commit `0f2b4d1`) và cấu hình `configs/group-2-3-ro-one-stage.yaml` (phương án P1). Mọi lượt dưới đây: `right_only`, γ 0,9, thưởng như chặng 1, 2.457.600 bước, trần tốc độ học 8e-4·(1 − t/2.457.600), chạy trong bản clone WSL với mã trùng từng byte với `0f2b4d1`. Các lượt chỉ khác nhau ở lịch β (Cách 2 khác thêm γ và thưởng). Y = số lượt chạm cờ trên 200 lượt (seed 7 + 11); "Đề" = 20 lượt seed 2026.
+
+### 33.1. Phương án và dự đoán ghi trước khi chạy
+
+| Lượt | Lịch β | Y cuối dự đoán | Entropy cuối dự đoán |
+|---|---|---|---|
+| P1 (`ro-one-stage-p1-*`) | 0,01 → 0,001 tuyến tính tới 1.843.200 (đúng đường của chặng 1), → −0,004 tới 1.945.600 (qua 0 ở 1.863.680), giữ −0,004 tới hết | 0,945 | 0,165–0,18 |
+| Cách 1 (`ro-one-stage-e5-*`) | 0,01 → −0,005 tuyến tính cả lượt | 0,945 | 0,17–0,19 |
+| e4 (`ro-one-stage-e4-*`) | 0,01 → −0,004 tuyến tính cả lượt | – | – |
+| Cách 2 (`ro-one-stage-g92-e5-*`) | như Cách 1, thêm γ 0,92, `env.weights` [0,8; 0,8; 1,6; 0; 0], `flag_bonus` 1,6 | – | – |
+| P0 (`ro-one-stage-p0-*`) | 0,01 → 0,001 tuyến tính cả lượt (không làm sắc) | 0,915 | 0,23–0,25 |
+
+Năm lượt đầu dùng seed 1. Sau khi P1 seed 1 đạt 195/200, chạy thêm P1 seed 2 để xem kết quả có lặp lại không.
+
+### 33.2. Kết quả
+
+| Lượt | Entropy cuối | Y ở 1.945.600 | Y cuối | Đề | 10 seed (2026, 1–9) | Gộp 380 lượt khác nhau |
+|---|---|---|---|---|---|---|
+| **P1 seed 1** | 0,162 | 148 | **195** | 20/20 | 189/200, thấp nhất 17 | 365 (0,961) |
+| P1 seed 2 | 0,160 | 160 | 182 | 17/20 | 184/200, thấp nhất 17 | 348 (0,916) |
+| Cách 1 seed 1 | 0,145 | 177 | 180 | – | – | – |
+| e4 seed 1 | 0,166 | 159 | 180 | – | – | – |
+| Cách 2 seed 1 | 0,170 | 140 | 180 | – | – | – |
+| P0 seed 1 | 0,242 | 152 | 169 | – | – | – |
+| Đối chiếu: bản nộp (2 chặng, `right_only` seed 1) | 0,16 | 70 | 191 | 18/20 | 195/200, thấp nhất 18 | 366 (0,963) |
+| Đối chiếu: checkpoint 1.843.200 của chặng 1 bản nộp (`ro-batch2048-restart-1.84m-seed1`) | 0,19 | – | 182 (ở 1.843.200) | 20/20 | 184/200, thấp nhất 15 | 347 (0,913) |
+
+- **Chỉ P1 vượt nhóm 0,90.** Cách 1 sắc quá tay (entropy 0,145, dưới mức khoảng 0,16 mà Mục 31 thấy làm sắc thêm không còn lợi) và đứng ở 0,885–0,90 từ 1,95M tới cuối. P0 không làm sắc chỉ được 0,845. So với dự đoán: P1 0,945 → 0,975 (seed 1) và 0,91 (seed 2); Cách 1 0,945 → 0,90; P0 0,915 → 0,845.
+- **Hai seed của P1 lệch nhau như các seed của bản 2 chặng.** P1: 0,975 / 0,91; `right_only` hai chặng: 0,955 / 0,945 / 0,895 (Mục 32.3). Độ lệch đã có trước 1,84M: chạm cờ lúc học ở đoạn 1,74–1,84M là 0,83 (seed 1) và 0,71 (seed 2), còn entropy cuối như nhau (0,162 / 0,160). Làm sắc khuếch đại kỹ năng đã học, không bù phần thiếu.
+- **Nhịp sụt sau 1,84M.** Chấm các checkpoint chặng 2 của bản nộp: 182 (1.843.200, cuối chặng 1) → 70 / 171 / 174 / 185 / 186 / 191 ở 1.945.600 / 2.048.000 / 2.150.400 / 2.252.800 / 2.355.200 / 2.457.600. P1 seed 1 xuống 148 ở 1.945.600 rồi hồi. P1 seed 2 không sụt: chạm cờ lúc học 0,71 → 0,75 → 0,80 qua đoạn β đổi dấu, chấm 160 ở 1.945.600. Vậy nhịp sụt của P1 seed 1 không do lịch β.
+- **Đường chạm cờ lúc học (100 lượt gần nhất) tự dao động mạnh.** Mô phỏng một mạng không đổi với khoảng 600 lượt đi từ đầu màn mỗi 204.800 bước cho mức tụt lớn nhất trong một lượt (so với đỉnh trong 204.800 bước trước) là 0,15–0,20 (95%: 0,19–0,25). Mười một lượt thật (chặng 1 của 3 seed, 5 lượt chạy 1 lần, chặng 2 của seed 2 và 3) có 0,17–0,30; riêng chặng 2 seed 1 có 0,49. Phần lớn chỗ tụt trên đường cong lúc học là nhiễu đếm, phải chấm checkpoint mới biết có sụt thật không.
+- **approxKL** giữ quanh 0,02 tới khoảng 2,1M rồi giảm về 0,001 ở cuối, vì tốc độ học chạm trần từ bước 2.056.192 (P1 seed 1). Đây là đoạn "ủ" có chủ ý: ở 1-1, giữ trần cuối 1e-4 để KL còn 0,017–0,019 tới hết lượt làm giảm 0,039 (Mục 10).
+- **Không rút được tổng số bước.** P1 seed 2 đứng ở 0,80 suốt 1,95–2,25M và chỉ lên 0,89–0,92 trong 200.000 bước cuối, nên cắt ở 2,25M sẽ mất phần đó. Checkpoint 1.843.200 (chạy 1 lần tới 1,84M) kém bản nộp chủ yếu vì độ sắc: entropy trung bình 100.000 bước cuối 0,22 so với 0,16. Cho β âm sớm hơn để kịp sắc trước 1,84M đã hại ở các lần thử trước (D7, Cách 1).
+- **Bản nộp 2-3 giữ nguyên** (`right_only` seed 1, hai chặng): cao nhất trên 10 seed (195/200, thấp nhất 18/20) và ngang P1 seed 1 khi gộp 380 lượt (366 so với 365). Điểm màn 2-3 tính 15·min(1, f/0,8) (đề, Mục 5), nên mọi mạng trên 0,8 theo lệnh của đề đều đủ điểm; khác biệt chỉ là biên an toàn khi giảng viên chạy lại.
+
+### 33.3. Tệp
+
+- `runs/2-3/tuning/ro-one-stage-{p1,e5,e4,g92-e5,p0}-2.46m-seed1` và `ro-one-stage-p1-2.46m-seed2`: `config.yaml`, `progress.csv`, `episodes.csv`, `eval/`, `code-version.txt` (chép từ bản clone WSL, đường thư mục giữ nguyên).
+- `runs/eval-seeds/2-3-ro-one-stage-p1-2.46m-seed{1,2}` và `runs/eval-seeds/2-3-ro-1.84m-seed1` (checkpoint 1.843.200 của `ro-batch2048-restart-1.84m-seed1`; đường checkpoint trong JSON là đường ở bản clone WSL, `runs/explore/ro-s1`).
+- `runs/2-3/tuning/ro-cont-gamma95sharp-2.46m-seed1/eval/`: thêm lần chấm 100 lượt seed 7 và seed 11 ở các checkpoint 1.945.600–2.355.200.
+- Checkpoint của các lượt này có ở máy chạy, không có trên GitHub.

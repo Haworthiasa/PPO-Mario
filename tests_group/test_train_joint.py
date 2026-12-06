@@ -357,3 +357,40 @@ def test_per_level_run_finishes_and_keeps_its_gamma_in_the_checkpoint(tmp_path):
     assert ck["config"]["algo"]["per_level"]["4-1"]["gamma"] == 0.97
     with pytest.raises(ValueError):  # màn không học: báo lỗi trước khi mở môi trường
         train_joint(_tiny_cfg(tmp_path, "bad", **base, algo={"per_level": {"5-2": {"gamma": 0.97}}}))
+
+
+def test_ent_schedule_interpolates_holds_and_validates():
+    from mario_ppo.train_joint import ent_at, ent_schedule_points
+    algo = OmegaConf.create({"ent_coef": 0.01, "ent_schedule": [[0, 0.01], [1_843_200, 0.001], [1_945_600, -0.004],
+                                                                [2_457_600, -0.004]]})
+    pts = ent_schedule_points(algo)
+    assert ent_at(pts, 0) == pytest.approx(0.01)
+    assert ent_at(pts, 1_228_800) == pytest.approx(0.004)      # 0,01 − 0,009 × 2/3
+    assert ent_at(pts, 1_843_200) == pytest.approx(0.001)
+    assert ent_at(pts, 1_863_680) == pytest.approx(0.0)        # qua 0 sau 10 lần cập nhật
+    assert ent_at(pts, 1_945_600) == pytest.approx(-0.004)
+    assert ent_at(pts, 3_000_000) == pytest.approx(-0.004)     # sau mốc cuối: giữ nguyên
+    assert ent_schedule_points(OmegaConf.create({"ent_coef": 0.01})) is None  # không có khóa: lịch cũ
+    for bad in ({"ent_coef": 0.01, "ent_coef_final": 0.001, "ent_schedule": [[0, 0.01], [10, 0.0]]},  # hai lịch
+                {"ent_coef": 0.01, "ent_schedule": [[5, 0.01], [10, 0.0]]},                      # không bắt đầu ở 0
+                {"ent_coef": 0.01, "ent_schedule": [[0, 0.01], [10, 0.0], [10, -0.1]]},          # mốc không tăng
+                {"ent_coef": 0.02, "ent_schedule": [[0, 0.01], [10, 0.0]]},                      # lệch ent_coef
+                {"ent_coef": 0.01, "ent_schedule": [[0], [10, 0.0]]}):                           # sai dạng
+        with pytest.raises(ValueError):
+            ent_schedule_points(OmegaConf.create(bad))
+
+
+def test_ent_schedule_run_logs_the_scheduled_coefficient(tmp_path):
+    """Lượt tí hon trên CPU: mỗi lần cập nhật dùng đúng hệ số entropy của lịch nhiều đoạn (cột ent_coef)."""
+    from mario_ppo.train_joint import train as train_joint
+    ctl = {"kl_target": 0.02, "factor": 1.5, "lr_max": 4e-4, "lr_min": 1e-5}
+    sched = [[0, 0.01], [128, 0.001], [192, -0.004], [256, -0.004]]
+    algo = {"lr_control": ctl, "ent_coef": 0.01, "ent_coef_final": None, "ent_schedule": sched}
+    run = train_joint(_tiny_cfg(tmp_path, "sched", levels=["1-1"], device="cpu", algo=algo))
+    rows = _rows(run)
+    assert [int(r["global_step"]) for r in rows] == [64, 128, 192, 256]
+    # hệ số của lần cập nhật bắt đầu ở bước 0, 64, 128, 192
+    np.testing.assert_allclose([float(r["ent_coef"]) for r in rows], [0.01, 0.0055, 0.001, -0.004], rtol=1e-6)
+    with pytest.raises(ValueError):  # ent_schedule cần lr_control
+        train_joint(_tiny_cfg(tmp_path, "sched-no-ctl", levels=["1-1"], device="cpu",
+                              algo={"ent_coef": 0.01, "ent_coef_final": None, "ent_schedule": sched}))

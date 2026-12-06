@@ -27,7 +27,7 @@ Ba ảnh động được tạo từ video do `evaluate.py` ghi lại (`submissi
 - Các mạng cũ vẫn còn trong thư mục lượt chạy của chúng.
 - Ba mạng mới được huấn luyện bằng `mario_ppo/train_joint.py` (một màn, tốc độ học tự chỉnh theo KL). Các thay đổi sau đó của `train_joint.py`, `env.py`, `wrappers.py`, `model.py` chỉ chạy khi cấu hình có khóa tương ứng, nên các cấu hình trên chạy lại ra đúng các lượt này.
 
-### Thí nghiệm so sánh ở 2-3 (05–06/12/2026)
+### Thí nghiệm so sánh ở 2-3 (05–07/12/2026)
 
 Chạy lại cấu hình nộp 05/12 từ đầu trên máy khác (WSL Ubuntu, RTX 5060 Ti) cho kết quả dao động mạnh giữa các lượt (0,81–0,95), dù cùng cấu hình. Vì vậy nhóm so ba hướng, mỗi hướng đổi đúng một thứ và chạy 2–3 seed huấn luyện; mọi lượt 2.457.600 bước, hai chặng như cấu hình nộp. Y = số lượt chạm cờ trên 200 lượt chấm (seed 7 + 11); "Đề" = lệnh chấm của đề (seed 2026); "10 seed" = 20 lượt với mỗi seed 2026, 1–9.
 
@@ -39,9 +39,11 @@ Chạy lại cấu hình nộp 05/12 từ đầu trên máy khác (WSL Ubuntu, R
 | `model.arch=impala` (IMPALA-CNN) | seed 1 / seed 2 | 192 / 182 | 18 / 19 | 184 (seed 1, thấp nhất 15) / – |
 | Một chặng (chặng 1 kéo tới 2,46M, không đổi γ) | seed 1 / seed 2 | 186 / 170 | 18 / 18 | – |
 | Chặng 2 dài hơn (tới 3,07M) | nền seed 1 chạy lại / nền seed 2 | 183 / 168 | 19 / 18 | – |
+| Một lần chạy, lịch β nhiều đoạn (P1, `configs/group-2-3-ro-one-stage.yaml`, `right_only`) | seed 1 / seed 2 | 195 / 182 | 20 / 17 | 189 (thấp nhất 17) / 184 (thấp nhất 17) |
 
 - Trung bình Y: `right_only` 0,93, IMPALA 0,935, cấu hình nộp 05/12 0,89, một chặng 0,89. Với 2–3 lượt mỗi hướng, các hiệu trung bình này chưa có ý nghĩa thống kê; muốn chắc một hiệu 0,04 cần khoảng 30 lượt mỗi hướng.
 - Mạng được chọn nộp là `right_only` seed 1 vì cao nhất trên cả 10 seed chấm và 380 lượt gộp; đây là lựa chọn tốt nhất trong 3 seed, không phải kết quả trung bình của cấu hình.
+- Lượt chạy một lần (07/12/2026): `right_only`, một cấu hình 2.457.600 bước, không nối checkpoint; hệ số entropy theo lịch nhiều đoạn `algo.ent_schedule` (0,01 → 0,001 tới 1,84M, → −0,004 tới 1,95M rồi giữ). Hai seed được 0,975 và 0,91, cùng tầm `right_only` hai chặng; bốn lịch β khác (seed 1) được 0,845–0,90. Bản nộp giữ nguyên vì cao nhất trên 10 seed chấm (195/200 so với 189/200); gộp 380 lượt thì ngang nhau (366 và 365). Chi tiết: `docs/optimize-1-1.md`, Mục 33.
 - Lượt gốc của nhóm chạy trên máy khác (Ryzen 5 4600H, GTX 1650 Ti); mọi lượt còn lại chạy trên WSL + RTX 5060 Ti, khoảng 450–700 bước/giây mỗi lượt khi chạy 1–2 lượt cùng lúc. Chi tiết: `docs/optimize-1-1.md`, Mục 32.
 
 ### Thí nghiệm bổ sung: một mạng vượt cả tám màn, 8/8 (không nộp)

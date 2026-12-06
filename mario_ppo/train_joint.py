@@ -55,6 +55,16 @@ train.py:
      (1 − γ_i) / (1 − algo.gamma) trước khi tính GAE, để giá trị của mọi màn cùng một thang (với thưởng không đổi r,
      V = r / (1 − γ) giữ nguyên), vì critic và phép chuẩn hóa lợi thế dùng chung cho mọi màn. Nhật ký lợi tức
      (ep_return, episodes.csv) vẫn là thưởng chưa nhân. Lý do ở docs/more-levels.md, Mục 13.
+  8. Khóa tùy chọn `algo.ent_schedule` (mặc định không có = ent_coef → ent_coef_final tuyến tính theo total_steps):
+     hệ số entropy nội suy tuyến tính giữa các mốc (bước tổng, giá trị); sau mốc cuối thì giữ nguyên. Cần
+     `algo.lr_control`; không dùng cùng ent_coef_final; mốc đầu phải là bước 0 với giá trị bằng ent_coef. Ví dụ:
+         algo:
+           ent_coef: 0.01
+           ent_schedule:
+             - [0, 0.01]
+             - [1_843_200, 0.001]
+             - [1_945_600, -0.004]
+             - [2_457_600, -0.004]
 
 Mạng không được báo đang ở màn nào: đầu vào vẫn chỉ là khung hình (Quy định 3.5). `info` chỉ dùng để ghi nhật ký.
 Với `levels` chỉ có một màn, tệp này cho đúng các con số của train.py (bài kiểm tra tests_group/test_train_joint.py).
@@ -206,6 +216,34 @@ def kl_controlled_lr(lr, kl, target, factor, lr_min):
     return max(lr, lr_min)
 
 
+def ent_schedule_points(algo):
+    """Danh sách mốc [(bước, hệ số entropy)] của `algo.ent_schedule` đã kiểm tra (mục 8 ở đầu tệp); None nếu không có."""
+    raw = algo.get("ent_schedule")
+    if raw is None:
+        return None
+    if algo.get("ent_coef_final") is not None:
+        raise ValueError("algo.ent_schedule thay cho algo.ent_coef_final; chỉ đặt một trong hai")
+    try:
+        points = [(int(s), float(v)) for s, v in raw]
+    except (TypeError, ValueError):
+        raise ValueError(f"algo.ent_schedule phải là danh sách [bước, giá trị]; nhận {raw}") from None
+    if not points or points[0][0] != 0:
+        raise ValueError(f"algo.ent_schedule phải bắt đầu ở bước 0; nhận {raw}")
+    if any(b[0] <= a[0] for a, b in zip(points, points[1:])):
+        raise ValueError(f"algo.ent_schedule: các mốc bước phải tăng dần; nhận {raw}")
+    if abs(points[0][1] - float(algo.ent_coef)) > 1e-12:
+        raise ValueError(f"algo.ent_schedule bắt đầu ở {points[0][1]} nhưng algo.ent_coef là {algo.ent_coef}")
+    return points
+
+
+def ent_at(points, step):
+    """Hệ số entropy ở bộ đếm bước `step`: nội suy tuyến tính giữa hai mốc kề nhau, giữ nguyên sau mốc cuối."""
+    for (s0, v0), (s1, v1) in zip(points, points[1:]):
+        if step < s1:
+            return v0 + (v1 - v0) * (step - s0) / (s1 - s0)
+    return points[-1][1]
+
+
 def level_gae_params(levels, algo):
     """(γ, λ, hệ số thưởng) của từng màn theo `algo.per_level` (mục 7 ở đầu tệp), mỗi thứ một mảng theo thứ tự `levels`.
 
@@ -323,7 +361,10 @@ def train(cfg):
         lr_next = opt.param_groups[0]["lr"]  # a.lr, hoặc tốc độ học đã lưu trong optimizer khi nối tiếp
         # Cấu hình cho ppo_update: hệ số entropy cố định ở giá trị tính từ bộ đếm bước (xem mục 6).
         upd_base = {k: v for k, v in OmegaConf.to_container(a, resolve=True).items()
-                    if k not in ("ent_coef_final", "lr_control", "per_level")}
+                    if k not in ("ent_coef_final", "lr_control", "per_level", "ent_schedule")}
+    ent_points = ent_schedule_points(a)  # lịch entropy nhiều đoạn (mục 8 ở đầu tệp); None = lịch cũ
+    if ent_points is not None and lr_ctl is None:
+        raise ValueError("algo.ent_schedule cần algo.lr_control (hệ số entropy tính theo bộ đếm bước)")
     # γ, λ riêng từng màn (mục 7 ở đầu tệp); không có per_level thì đi đúng nhánh compute_gae cũ
     per_level_on = bool(a.get("per_level"))
     lvl_gamma, lvl_lam, lvl_scale = (torch.as_tensor(x, dtype=torch.float32) for x in level_gae_params(levels, a))
@@ -381,8 +422,11 @@ def train(cfg):
                 cap = cap_final + linear_schedule(lr_ctl.lr_max - cap_final, global_step, a.total_steps) \
                     if a.anneal_lr else lr_ctl.lr_max
                 lr = min(cap, lr_next)
-                ent_now = a.ent_coef if a.get("ent_coef_final") is None else \
-                    a.ent_coef + (a.ent_coef_final - a.ent_coef) * min(1.0, global_step / a.total_steps)
+                if ent_points is not None:
+                    ent_now = ent_at(ent_points, global_step)
+                else:
+                    ent_now = a.ent_coef if a.get("ent_coef_final") is None else \
+                        a.ent_coef + (a.ent_coef_final - a.ent_coef) * min(1.0, global_step / a.total_steps)
             for g in opt.param_groups:
                 g["lr"] = lr
 
