@@ -65,7 +65,7 @@ if ! git diff --quiet HEAD -- mario_ppo/train_joint.py; then
   echo "  lưu ý: train_joint.py có thay đổi chưa commit (lr_control, cap_final, failure_restart); phải commit trước khi nộp mạng nào từ các lượt này"
 fi
 
-echo "Quy ước của nhóm: train.py giữ nguyên; submission/ chỉ đổi bằng commit có chủ ý (lần gần nhất: 05/12/2026, 2-3)"
+echo "Quy ước của nhóm: train.py giữ nguyên; submission/ chỉ đổi bằng commit có chủ ý (lần gần nhất: 06/12/2026, 2-3)"
 if [ -z "$(git status --porcelain submission)" ] && git diff --quiet HEAD -- submission; then ok "submission/ không có thay đổi chưa commit"
 else bad "submission/ có thay đổi chưa commit"; fi
 if git diff --quiet HEAD -- mario_ppo/train.py; then ok "train.py không đổi"; else bad "train.py đã đổi"; fi

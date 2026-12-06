@@ -9,23 +9,40 @@ Tác tử PPO sau 614.400 bước ở 1-1, 819.200 bước ở 4-1 và 2.457.600
 | Màn 1-1: chạm cờ 20/20 | Màn 4-1 (màn thưởng): chạm cờ 19/20 | Màn 2-3 (ngoài danh sách): chạm cờ 18/20 |
 |:---:|:---:|:---:|
 | ![Mario vượt màn 1-1](docs/1-1.gif) | ![Mario vượt màn 4-1](docs/4-1.gif) | ![Mario vượt màn 2-3](docs/2-3.gif) |
-| [video gốc](submission/1-1.mp4) · [kết quả](submission/ket-qua-1-1.json) · [cấu hình](configs/group-1-1-fast.yaml) | [video gốc](submission/4-1.mp4) · [kết quả](submission/ket-qua-4-1.json) · [cấu hình](configs/group-4-1-fast.yaml) | [video gốc](submission/2-3.mp4) · [kết quả](submission/ket-qua-2-3.json) · [cấu hình](configs/group-2-3-fast.yaml) + [nối tiếp](configs/group-2-3-fast-sharp-cont.yaml) |
+| [video gốc](submission/1-1.mp4) · [kết quả](submission/ket-qua-1-1.json) · [cấu hình](configs/group-1-1-fast.yaml) | [video gốc](submission/4-1.mp4) · [kết quả](submission/ket-qua-4-1.json) · [cấu hình](configs/group-4-1-fast.yaml) | [video gốc](submission/2-3.mp4) · [kết quả](submission/ket-qua-2-3.json) · [cấu hình](configs/group-2-3-ro-fast.yaml) + [nối tiếp](configs/group-2-3-ro-fast-sharp-cont.yaml) |
 
 Ba ảnh động được tạo từ video do `evaluate.py` ghi lại (`submission/1-1.mp4`, `submission/4-1.mp4`, `submission/2-3.mp4`) bằng `experiments/video_to_gif.py`.
 
-**Cả ba bản nộp đổi ngày 29/11/2026** sang các mạng học ít bước hơn, với cấu hình chọn ở đợt tối ưu (`docs/optimize-1-1.md`). **Bản nộp 2-3 đổi thêm lần nữa ngày 05/12/2026**, cùng số bước:
+**Cả ba bản nộp đổi ngày 29/11/2026** sang các mạng học ít bước hơn, với cấu hình chọn ở đợt tối ưu (`docs/optimize-1-1.md`). **Bản nộp 2-3 đổi thêm ngày 05/12/2026 và ngày 06/12/2026**, cùng số bước; lần 06/12 chỉ đổi tập hành động sang `right_only` (xem mục "Thí nghiệm so sánh ở 2-3" bên dưới):
 
 | Màn | Mạng nộp mới | Số bước | 20 lượt, seed 2026 | 20 lượt × 10 seed chấm (2026, 1–9) | 100 lượt seed 7 / seed 11 | Mạng nộp cũ |
 |---|---|---|---|---|---|---|
 | 1-1 | `runs/1-1/confirm/c1-e0-f1-g0-seed4` | 614.400 | 20/20 | 198/200, cả 10 lần ≥ 19/20 | 98 / 99 | 19/20; `runs/1-1/run-1`, 1.200.128 bước |
 | 4-1 | `runs/4-1/tuning/fast-819k` | 819.200 | 19/20 | 197/200, cả 10 lần ≥ 19/20 | 96 / 100 | 20/20; `runs/4-1/from-scratch`, 1.200.128 bước |
-| 2-3 | `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1` (từ 05/12/2026) | 2.457.600 | 18/20 | 183/200, cả 10 lần ≥ 17/20 | 93 / 90 | 19/20 (179/200 với 10 seed, 88 / 87); `runs/2-3/tuning/cont-gamma95-2.46m-seed1`, 2.457.600 bước, nộp 29/11–05/12/2026. Trước đó 18/20 (172/200); `runs/2-3/from-scratch-3m`, 2.801.664 bước |
+| 2-3 | `runs/2-3/tuning/ro-cont-gamma95sharp-2.46m-seed1` (từ 06/12/2026) | 2.457.600 | 18/20 | **195/200, cả 10 lần ≥ 18/20** | 99 / 92 | 18/20 (183/200 với 10 seed, 93 / 90); `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1`, nộp 05–06/12/2026. Trước đó 19/20 (179/200); `runs/2-3/tuning/cont-gamma95-2.46m-seed1`, nộp 29/11–05/12/2026. Trước nữa 18/20 (172/200); `runs/2-3/from-scratch-3m`, 2.801.664 bước |
 
 - Mạng 1-1 là seed huấn luyện tốt nhất trong 4 seed của cùng cấu hình: gộp seed chấm 7 và 11 được 197/200. Ba seed còn lại (2, 3, 5) được 192, 188 và 176/200, cũng đều vượt ngưỡng.
-- Mạng 2-3 học hai chặng, một seed huấn luyện: 1.843.200 bước từ đầu với γ 0,9, một nửa số lượt bắt đầu lại ngay trước chỗ vừa chết; rồi nối tiếp 614.400 bước từ checkpoint của chính chặng 1 với γ 0,95, thưởng × 0,5 và hệ số entropy −0,004 cố định (học chuyển giao từ checkpoint của nhóm, đề bài Mục 3.4). Lý do và số đo ở `docs/optimize-1-1.md`, Mục 27–31 và `docs/reports/report-2-3.md`.
-- Mạng 2-3 mới và mạng nộp 29/11 khác nhau đúng một khóa (hệ số entropy). Gộp 400 lượt chấm (seed 7, 11 và 10 seed), mạng mới chạm cờ 366/400 (0,915), mạng cũ 354/400 (0,885); hiệu này chưa chắc về thống kê (z ≈ 1,4). Riêng lệnh chấm của đề (seed 2026), mạng mới được 18/20, kém mạng cũ một lượt; chọn mạng mới vì tỉ lệ trên 400 lượt cao hơn.
-- Ba mạng cũ vẫn còn trong thư mục lượt chạy của chúng.
-- Ba mạng mới được huấn luyện bằng `mario_ppo/train_joint.py` (một màn, tốc độ học tự chỉnh theo KL). Các thay đổi sau đó của `train_joint.py`, `env.py`, `wrappers.py` chỉ chạy khi cấu hình có khóa tương ứng, nên các cấu hình trên chạy lại ra đúng các lượt này.
+- Mạng 2-3 học hai chặng như bản nộp 05/12, chỉ khác tập hành động: 1.843.200 bước từ đầu với γ 0,9, một nửa số lượt bắt đầu lại ngay trước chỗ vừa chết; rồi nối tiếp 614.400 bước từ checkpoint của chính chặng 1 với γ 0,95, thưởng × 0,5 và hệ số entropy −0,004 cố định (học chuyển giao từ checkpoint của nhóm, đề bài Mục 3.4). Tập hành động `right_only` (5 tổ hợp nút) thay cho `simple` (7 tổ hợp, thêm A đứng yên và trái).
+- **Mạng 2-3 là seed tốt nhất trong 3 seed huấn luyện của cấu hình `right_only`** (seed 1; seed 2 và 3 được 189/200 và 179/200 ở seed 7 + 11). Gộp 380 lượt chấm khác nhau (seed 7 + 11 và 10 seed, bỏ 20 lượt seed 7 trùng), mạng mới chạm cờ 366/380 (0,963), mạng nộp 05/12 348/380 (0,916); z ≈ 2,7. Riêng lệnh chấm của đề (seed 2026), cả hai được 18/20. Lý do và số đo ở `docs/optimize-1-1.md`, Mục 32 và `docs/reports/report-2-3.md`.
+- Các mạng cũ vẫn còn trong thư mục lượt chạy của chúng.
+- Ba mạng mới được huấn luyện bằng `mario_ppo/train_joint.py` (một màn, tốc độ học tự chỉnh theo KL). Các thay đổi sau đó của `train_joint.py`, `env.py`, `wrappers.py`, `model.py` chỉ chạy khi cấu hình có khóa tương ứng, nên các cấu hình trên chạy lại ra đúng các lượt này.
+
+### Thí nghiệm so sánh ở 2-3 (05–06/12/2026)
+
+Chạy lại cấu hình nộp 05/12 từ đầu trên máy khác (WSL Ubuntu, RTX 5060 Ti) cho kết quả dao động mạnh giữa các lượt (0,81–0,95), dù cùng cấu hình. Vì vậy nhóm so ba hướng, mỗi hướng đổi đúng một thứ và chạy 2–3 seed huấn luyện; mọi lượt 2.457.600 bước, hai chặng như cấu hình nộp. Y = số lượt chạm cờ trên 200 lượt chấm (seed 7 + 11); "Đề" = lệnh chấm của đề (seed 2026); "10 seed" = 20 lượt với mỗi seed 2026, 1–9.
+
+| Thay đổi | Lượt | Y (200 lượt) | Đề | 10 seed |
+|---|---|---|---|---|
+| **`env.actions=right_only`** | **seed 1 (bản nộp từ 06/12/2026)** | **191 (0,955)** | **18/20** | **195/200, thấp nhất 18** |
+| `env.actions=right_only` | seed 2 / seed 3 | 189 / 179 | 19 / 18 | – |
+| Không đổi (cấu hình nộp 05/12) | seed 2 / seed 1 chạy lại / lượt gốc của nhóm | 190 / 162 / 183 | 20 / 16 / 18 | 191 / – / 183 |
+| `model.arch=impala` (IMPALA-CNN) | seed 1 / seed 2 | 192 / 182 | 18 / 19 | 184 (seed 1, thấp nhất 15) / – |
+| Một chặng (chặng 1 kéo tới 2,46M, không đổi γ) | seed 1 / seed 2 | 186 / 170 | 18 / 18 | – |
+| Chặng 2 dài hơn (tới 3,07M) | nền seed 1 chạy lại / nền seed 2 | 183 / 168 | 19 / 18 | – |
+
+- Trung bình Y: `right_only` 0,93, IMPALA 0,935, cấu hình nộp 05/12 0,89, một chặng 0,89. Với 2–3 lượt mỗi hướng, các hiệu trung bình này chưa có ý nghĩa thống kê; muốn chắc một hiệu 0,04 cần khoảng 30 lượt mỗi hướng.
+- Mạng được chọn nộp là `right_only` seed 1 vì cao nhất trên cả 10 seed chấm và 380 lượt gộp; đây là lựa chọn tốt nhất trong 3 seed, không phải kết quả trung bình của cấu hình.
+- Lượt gốc của nhóm chạy trên máy khác (Ryzen 5 4600H, GTX 1650 Ti); mọi lượt còn lại chạy trên WSL + RTX 5060 Ti, khoảng 450–700 bước/giây mỗi lượt khi chạy 1–2 lượt cùng lúc. Chi tiết: `docs/optimize-1-1.md`, Mục 32.
 
 ### Thí nghiệm bổ sung: một mạng chơi tám màn (không nộp)
 
@@ -128,9 +145,11 @@ hệ số entropy của nhóm nằm trong `ppo.py` (dòng dưới); cấu hình 
 | `mario_ppo/ppo.py` (`scheduled_ent_coef`) | khóa tùy chọn `algo.ent_coef_final`: hệ số entropy giảm tuyến tính từ `ent_coef` về giá trị này khi hết `total_steps`; cần `anneal_lr: true` vì số bước được suy từ tốc độ học hiện tại |
 | `configs/group-2-3.yaml` | màn 2-3 (ngoài danh sách), học từ đầu 1,2 triệu bước: giống `group-4-1.yaml`, chỉ khác `level` (lượt chạy `runs/2-3/from-scratch`, 55/100) |
 | `configs/group-2-3-3m.yaml` | cấu hình nộp cũ của 2-3 (tới 29/11/2026): giống `group-2-3.yaml`, chỉ khác `total_steps: 3_000_000` (lượt chạy `runs/2-3/from-scratch-3m`, 86/100) |
-| `configs/group-2-3-fast.yaml`, `configs/group-2-3-fast-sharp-cont.yaml` | cấu hình nộp của 2-3 từ 05/12/2026, hai chặng: học từ đầu 1.843.200 bước (lượt chạy `runs/2-3/tuning/batch2048-restart-1.84m-seed1`), rồi nối tiếp từ checkpoint cuối của chặng đó tới 2.457.600 bước với γ 0,95 và hệ số entropy −0,004 (lượt chạy `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1`, 93/100) |
+| `configs/group-2-3-ro-fast.yaml`, `configs/group-2-3-ro-fast-sharp-cont.yaml` | cấu hình nộp của 2-3 từ 06/12/2026: giống hai tệp ngay dưới, chỉ khác `env.actions: right_only` (lượt chạy `runs/2-3/tuning/ro-batch2048-restart-1.84m-seed1` rồi `runs/2-3/tuning/ro-cont-gamma95sharp-2.46m-seed1`, 99/100) |
+| `mario_ppo/model.py` (khóa `model.arch`) | `arch: impala` dựng IMPALA-CNN 16-32-32 (lớp ẩn 256) thay cho Nature-CNN; không có khóa này thì mạng như cũ, ba tệp `.pt` nộp nạp được như trước. Kiểm tra: `tests_group/test_model_arch.py` |
+| `configs/group-2-3-fast.yaml`, `configs/group-2-3-fast-sharp-cont.yaml` | cấu hình nộp của 2-3 từ 05/12 tới 06/12/2026, hai chặng: học từ đầu 1.843.200 bước (lượt chạy `runs/2-3/tuning/batch2048-restart-1.84m-seed1`), rồi nối tiếp từ checkpoint cuối của chặng đó tới 2.457.600 bước với γ 0,95 và hệ số entropy −0,004 (lượt chạy `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1`, 93/100) |
 | `configs/group-2-3-fast-cont.yaml` | chặng 2 của cấu hình nộp 2-3 từ 29/11 tới 05/12/2026: như trên nhưng hệ số entropy theo lịch 0,01 → 0,001 (lượt chạy `runs/2-3/tuning/cont-gamma95-2.46m-seed1`, 88/100) |
-| `submission/` | checkpoint nộp: `1-1.pt` (từ `runs/1-1/confirm/c1-e0-f1-g0-seed4`, bước 614.400, cấu hình `configs/group-1-1-fast.yaml`), `4-1.pt` (từ `runs/4-1/tuning/fast-819k`, bước 819.200, cấu hình `configs/group-4-1-fast.yaml`) và `2-3.pt` (từ `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1`, bước 2.457.600, cấu hình `configs/group-2-3-fast.yaml` rồi `configs/group-2-3-fast-sharp-cont.yaml`; từ 29/11 tới 05/12/2026 là `runs/2-3/tuning/cont-gamma95-2.46m-seed1`). Trước 29/11/2026, `1-1.pt` và `4-1.pt` là bước 1.200.128 của `runs/1-1/run-1` và `runs/4-1/from-scratch`, `2-3.pt` là bước 2.801.664 của `runs/2-3/from-scratch-3m` |
+| `submission/` | checkpoint nộp: `1-1.pt` (từ `runs/1-1/confirm/c1-e0-f1-g0-seed4`, bước 614.400, cấu hình `configs/group-1-1-fast.yaml`), `4-1.pt` (từ `runs/4-1/tuning/fast-819k`, bước 819.200, cấu hình `configs/group-4-1-fast.yaml`) và `2-3.pt` (từ `runs/2-3/tuning/ro-cont-gamma95sharp-2.46m-seed1`, bước 2.457.600, cấu hình `configs/group-2-3-ro-fast.yaml` rồi `configs/group-2-3-ro-fast-sharp-cont.yaml`; từ 05/12 tới 06/12/2026 là `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1`, từ 29/11 tới 05/12/2026 là `runs/2-3/tuning/cont-gamma95-2.46m-seed1`). Trước 29/11/2026, `1-1.pt` và `4-1.pt` là bước 1.200.128 của `runs/1-1/run-1` và `runs/4-1/from-scratch`, `2-3.pt` là bước 2.801.664 của `runs/2-3/from-scratch-3m` |
 | `mario_ppo/wrappers.py` (cuối tệp) | hai mẹo huấn luyện: `NoProgressTruncation` (`env.max_no_progress_steps`), `FlagBonus` (`env.flag_bonus`) |
 | `mario_ppo/plot.py` | vẽ đồ thị từ `progress.csv` và `evals.csv`; cần thêm `pip install matplotlib` |
 | `mario_ppo/train_joint.py` | thí nghiệm bổ sung: một mạng học nhiều màn cùng lúc. Môi trường thứ i chơi màn `levels[i % số màn]`, nên mỗi lần cập nhật có dữ liệu của mọi màn; nhật ký và đánh giá tách theo màn. `train.py` của thầy không đổi |
@@ -146,8 +165,10 @@ hệ số entropy của nhóm nằm trong `ppo.py` (dòng dưới); cấu hình 
 ```bash
 python -m mario_ppo.train_joint --config configs/group-1-1-fast.yaml run_dir=runs/1-1/confirm/c1-e0-f1-g0-seed4   # bản nộp 1-1
 python -m mario_ppo.train_joint --config configs/group-4-1-fast.yaml run_dir=runs/4-1/tuning/fast-819k   # bản nộp 4-1
-python -m mario_ppo.train_joint --config configs/group-2-3-fast.yaml run_dir=runs/2-3/tuning/batch2048-restart-1.84m-seed1   # bản nộp 2-3, chặng 1
-python -m mario_ppo.train_joint --config configs/group-2-3-fast-sharp-cont.yaml run_dir=runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1   # bản nộp 2-3, chặng 2
+python -m mario_ppo.train_joint --config configs/group-2-3-ro-fast.yaml run_dir=runs/2-3/tuning/ro-batch2048-restart-1.84m-seed1   # bản nộp 2-3, chặng 1
+python -m mario_ppo.train_joint --config configs/group-2-3-ro-fast-sharp-cont.yaml run_dir=runs/2-3/tuning/ro-cont-gamma95sharp-2.46m-seed1   # bản nộp 2-3, chặng 2
+python -m mario_ppo.train_joint --config configs/group-2-3-fast.yaml run_dir=runs/2-3/tuning/batch2048-restart-1.84m-seed1   # bản nộp 2-3 từ 05/12 tới 06/12/2026, chặng 1
+python -m mario_ppo.train_joint --config configs/group-2-3-fast-sharp-cont.yaml run_dir=runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1   # bản nộp 2-3 từ 05/12 tới 06/12/2026, chặng 2
 python -m mario_ppo.train_joint --config configs/group-2-3-fast-cont.yaml run_dir=runs/2-3/tuning/cont-gamma95-2.46m-seed1   # bản nộp 2-3 từ 29/11 tới 05/12/2026, chặng 2
 python -m mario_ppo.train --config configs/group-1-1.yaml          # bản nộp cũ của 1-1 (1,2 triệu bước)
 python -m mario_ppo.train --config configs/group-4-1.yaml run_dir=runs/4-1/from-scratch   # bản nộp cũ của 4-1
@@ -170,8 +191,17 @@ các lệnh ở mục Cài đặt (Python 3.12, torch CPU): `tests/` qua 35/35, 
 - Các cấu hình nộp ghi `device: cuda`. Máy không có GPU (hoặc cài torch bản CPU) phải thêm `device=cpu` vào lệnh,
   nếu không sẽ báo `Torch not compiled with CUDA enabled`. Chạy trên CPU khoảng 110–120 bước/giây thay vì 245–265,
   và con số có thể lệch chút ít so với GPU (đề cho phép sai khác do ngẫu nhiên).
-- Chặng 2 của 2-3 nạp `runs/2-3/tuning/batch2048-restart-1.84m-seed1/checkpoints/step_001843200.pt`, nên phải
-  chạy chặng 1 trước, đúng `run_dir` như lệnh trên.
+- Chặng 2 của 2-3 nạp `runs/2-3/tuning/ro-batch2048-restart-1.84m-seed1/checkpoints/step_001843200.pt` (bản nộp
+  từ 06/12/2026; bản 05/12 nạp `runs/2-3/tuning/batch2048-restart-1.84m-seed1/...`), nên phải chạy chặng 1 trước,
+  đúng `run_dir` như lệnh trên.
+- Trên Windows: `train.py` của thầy và `train_joint.py` mở môi trường bằng `context="forkserver"`, Windows không có,
+  nên huấn luyện (và 2 bài của `tests/test_pipeline.py`) phải chạy trên Linux hoặc WSL. `evaluate.py` chạy được trên
+  Windows nhưng phải thêm `-X utf8` (`python -X utf8 -m mario_ppo.evaluate ...`), nếu không dòng in kết quả tiếng Việt
+  cuối cùng báo `UnicodeEncodeError` (JSON và video vẫn được ghi trước đó).
+- Ngày 05–06/12/2026 đã huấn luyện lại từ đầu trên WSL Ubuntu, Python 3.12, torch 2.11 bản CUDA 12.8, RTX 5060 Ti
+  (khoảng 650–700 bước/giây khi chạy một lượt): `configs/group-1-1-fast.yaml` được 19/20 và `configs/group-4-1-fast.yaml`
+  được 19/20 theo lệnh chấm của đề (hai lượt này không commit); kết quả của 2-3 ở mục "Thí nghiệm so sánh ở 2-3".
+  Trên máy đó, `test_single_level_gives_the_same_numbers_as_train` hỏng cả khi chạy riêng (`policy_loss` lệch 1e-5).
 - Chạy lại vào đúng `run_dir` cũ sẽ ghi đè `config.yaml` và nối thêm dòng vào `progress.csv`, `episodes.csv` đã
   commit của lượt đó (hai lần chạy lẫn vào nhau). Nên xóa thư mục đó trước, hoặc đổi `run_dir` (chặng 2 của 2-3 thì
   đổi thêm `resume=` cho khớp).

@@ -2196,3 +2196,66 @@ Dũng chọn S-B. Học 19:05–19:24 (GPU cao nhất 72 °C, watchdog không ph
   - bắt đầu lại xa hơn (H1): 0,915 trên 400 lượt, kỹ năng kém hơn;
   - làm sắc tiếp với tốc độ học cao (S-B): 0,91, mất kỹ năng;
   - học thêm không đổi gì: không thử, vì trần tốc độ học gần 0.
+
+## 32. Chạy lại 2-3 trên máy mới, so sánh ba hướng và đổi bản nộp (ghi 06/12/2026)
+
+Máy: Windows 11, WSL Ubuntu, Python 3.12, torch 2.11 bản CUDA 12.8, RTX 5060 Ti, 16 luồng CPU. Mọi lượt chạy trong một bản clone sạch của commit `c744806`; các lượt bắt đầu từ 06/12 01:30 có thêm khóa `model.arch` trong `model.py` (mặc định giữ nguyên mạng Nature). Chấm bằng `evaluate.py` nguyên bản. Y = số lượt chạm cờ trên 200 lượt (seed 7 + 11); "Đề" = 20 lượt seed 2026.
+
+### 32.1. Chạy lại cấu hình nộp: dao động giữa các lượt
+
+| Lượt (cấu hình `group-2-3-fast.yaml` rồi `group-2-3-fast-sharp-cont.yaml`) | Y sau chặng 1 (1,84M) | Y cuối (2,46M) | Đề |
+|---|---|---|---|
+| Lượt gốc của nhóm (máy cũ), `batch2048-restart-1.84m-seed1` → `cont-gamma95sharp-2.46m-seed1` | 0,835 | 0,915 | 18/20 |
+| Seed 1 chạy lại, `rerun-batch2048-restart-1.84m-seed1` → `rerun-cont-gamma95sharp-2.46m-seed1` | 0,75 | 0,81 | 16/20 |
+| Seed 2, `batch2048-restart-1.84m-seed2` → `cont-gamma95sharp-2.46m-seed2` | 0,88 | 0,95 | 20/20 |
+
+- **Không phải lỗi nối hai chặng.** Mã lúc chạy (dựng lại từ `code-version.txt`) và cấu hình của hai lượt gốc trùng với mã và cấu hình trong repo. Nối tiếp nạp đủ trọng số, optimizer và bộ đếm bước. Chặng 2 lần nào cũng thêm 0,06–0,08; chênh lệch đã có từ chặng 1 (0,75–0,88).
+- Cùng seed trên GPU khác không cho cùng lượt học, nên "seed 1 chạy lại" thực chất là một lượt học khác.
+- Lệnh chấm của đề trên ba tệp `.pt` đang nộp, chạy lại trên máy này, ra đúng từng lượt như `submission/ket-qua-*.json`.
+
+### 32.2. Chặng 2 dài hơn (tới 3.072.000 bước): không phải cách sửa
+
+| Nền chặng 1 | Chặng 2 tới 2,46M | Chặng 2 tới 3,07M (`*-cont-gamma95sharp-3.07m-*`) |
+|---|---|---|
+| Seed 1 chạy lại (0,75) | 0,81 | 0,915 (Đề 19/20) |
+| Seed 2 (0,88) | 0,95 | 0,84 (Đề 18/20) |
+
+Giúp nền yếu nhưng làm hại nền mạnh, như lượt S-B ở Mục 31.5: β −0,004 kéo dài trên mạng đã học xong làm nó trôi sang thói quen khác.
+
+### 32.3. Ba hướng, mỗi hướng đổi một thứ
+
+Luật lọc chốt trước khi chạy: cả hai seed sau chặng 1 phải trên 0,88 (với ba lượt đối chứng 0,75 / 0,835 / 0,88, qua do may khoảng 1/10). Hướng nào qua mới chạy chặng 2.
+
+| Hướng | Y sau chặng 1 | Y cuối (2,46M) | Đề | Trung bình Y cuối |
+|---|---|---|---|---|
+| Cấu hình nộp (đối chứng, 3 lượt ở 32.1) | 0,835 / 0,75 / 0,88 | 0,915 / 0,81 / 0,95 | 18 / 16 / 20 | 0,89 |
+| `env.actions=right_only`, seed 1 / 2 / 3 (`ro-*`) | 0,91 / 0,90 / 0,805 | **0,955** / 0,945 / 0,895 | 18 / 19 / 18 | 0,93 |
+| `model.arch=impala`, seed 1 / 2 (`impala-*`) | 0,88 / 0,91 | 0,96 / 0,91 | 18 / 19 | 0,935 |
+| Một chặng: chặng 1 kéo tới 2,46M, không đổi γ, seed 1 / 2 (`batch2048-restart-2.46m-*`) | – | 0,93 / 0,85 | 18 / 18 | 0,89 |
+
+- **Không hướng nào qua hẳn luật lọc:** `right_only` seed 3 chỉ được 0,805, IMPALA seed 1 được đúng 0,88. Chặng 2 của IMPALA vẫn chạy để có số cuối.
+- `right_only` và IMPALA hơn đối chứng khoảng 0,04 về trung bình, t ≈ 0,9: chỉ là dấu hiệu. Với độ lệch giữa các lượt khoảng 0,055–0,06, muốn chắc một hiệu 0,04 (mức 5%, độ mạnh 80%) cần khoảng 30–35 lượt mỗi hướng.
+- Một chặng không khác hai chặng ở cùng số bước. Bỏ được checkpoint trung gian là lợi ích duy nhất đo được.
+- IMPALA học đều hơn: tỉ lệ chạm cờ lúc học của hai seed lệch nhau dưới 0,05 ở mọi đoạn 307.200 bước, ba lượt Nature lệch tới 0,15. Mỗi lần cập nhật chậm hơn (khoảng 140–245 bước/giây khi chạy cùng 3–5 lượt khác).
+- Lượt hỏng theo vùng x (200 lượt; < 1664 / 1664–2080 / 2080–2304 / 2304–2592 / 2592–3136 / ≥ 3136): `right_only` seed 1: 1 / 1 / 0 / 0 / 4 / 3; seed 3: 0 / 6 / 0 / 12 / 2 / 1; IMPALA seed 1: 0 / 3 / 0 / 0 / 3 / 2. Hố lên bục cao (2304–2592) vẫn là chỗ dao động lớn nhất giữa các lượt.
+
+### 32.4. Chấm 10 seed và chọn bản nộp
+
+20 lượt với mỗi seed 2026, 1–9 (`runs/eval-seeds/`):
+
+| Mạng | 2026 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Tổng | Thấp nhất |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **`right_only` seed 1** (`2-3-ro-g95sharp-2.46m-seed1`) | 18 | 20 | 20 | 19 | 19 | 20 | 19 | 20 | 20 | 20 | **195/200** | **18** |
+| Seed 2, cấu hình nộp (`2-3-g95sharp-2.46m-seed2`) | 20 | 19 | 20 | 19 | 16 | 18 | 20 | 20 | 20 | 19 | 191/200 | 16 |
+| IMPALA seed 1 (`2-3-impala-g95sharp-2.46m-seed1`) | 18 | 19 | 20 | 15 | 19 | 18 | 19 | 19 | 19 | 18 | 184/200 | 15 |
+| Lượt B, bản nộp 05–06/12 (`2-3-g95sharp-2.46m`) | 18 | 19 | 19 | 17 | 18 | 17 | 19 | 18 | 19 | 19 | 183/200 | 17 |
+
+- 20 lượt seed 7 của lần chấm 10 seed trùng đúng 20 lượt đầu của lần chấm 100 lượt seed 7 (cùng số NOOP, cùng seed reset), nên gộp hai lần chấm chỉ có 380 lượt khác nhau. Các con số "400 lượt" ở Mục 29–30 cũng vậy.
+- Gộp 380 lượt: `right_only` seed 1 366/380 (0,963), seed 2 cấu hình nộp 361/380 (0,950), IMPALA seed 1 357/380 (0,939), lượt B 348/380 (0,916). `right_only` seed 1 hơn lượt B 0,047 (z ≈ 2,7), hơn seed 2 cấu hình nộp 0,013 (z ≈ 0,9).
+- **Dũng chọn `right_only` seed 1 làm bản nộp 2-3 (06/12/2026).** Đây là seed tốt nhất trong 3 seed của cấu hình `right_only`, không phải mức trung bình của cấu hình. Lệnh chấm của đề trên `submission/2-3.pt`: 18/20, bằng lượt B; điểm màn 2-3 không đổi (đã tối đa).
+- Cấu hình: `configs/group-2-3-ro-fast.yaml` (chặng 1) và `configs/group-2-3-ro-fast-sharp-cont.yaml` (chặng 2), giống hai cấu hình nộp 05/12 đúng một khóa `env.actions: right_only`.
+
+### 32.5. Tệp
+
+- Thư mục lượt ở `runs/2-3/tuning/`: `rerun-*-seed1`, `*-seed2`, `ro-*-seed{1,2,3}`, `impala-*-seed{1,2}`, `batch2048-restart-2.46m-seed{1,2}`, `*-3.07m-*`. Mỗi thư mục có `config.yaml`, `progress.csv`, `episodes.csv`, `eval/` và `code-version.txt`. Các lượt chạy ở `runs/explore/`, `runs/fix/`, `runs/rerun/` của bản clone WSL rồi được chuyển vào đây; trong `config.yaml` chỉ `run_dir` và `resume` đổi theo đường mới (ghi ở cuối `code-version.txt`).
+- Checkpoint 1.843.200 của các lượt chặng 1 có ở máy chạy, không có trên GitHub (như mọi checkpoint khác ngoài `submission/`).

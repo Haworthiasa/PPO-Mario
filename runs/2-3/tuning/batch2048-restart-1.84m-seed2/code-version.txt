@@ -1,0 +1,4 @@
+c74480685d28a047edb8c3dae119d7eb4bbae590
+
+# Chạy trong bản clone sạch của commit trên (WSL Ubuntu, RTX 5060 Ti, 05–06/12/2026) ở thư mục runs/fix/C2-stage1;
+# chuyển vào đây ngày 06/12/2026. Trong config.yaml chỉ run_dir và resume được đổi theo đường mới.
