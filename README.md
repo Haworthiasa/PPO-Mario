@@ -44,27 +44,33 @@ Chạy lại cấu hình nộp 05/12 từ đầu trên máy khác (WSL Ubuntu, R
 - Mạng được chọn nộp là `right_only` seed 1 vì cao nhất trên cả 10 seed chấm và 380 lượt gộp; đây là lựa chọn tốt nhất trong 3 seed, không phải kết quả trung bình của cấu hình.
 - Lượt gốc của nhóm chạy trên máy khác (Ryzen 5 4600H, GTX 1650 Ti); mọi lượt còn lại chạy trên WSL + RTX 5060 Ti, khoảng 450–700 bước/giây mỗi lượt khi chạy 1–2 lượt cùng lúc. Chi tiết: `docs/optimize-1-1.md`, Mục 32.
 
-### Thí nghiệm bổ sung: một mạng chơi tám màn (không nộp)
+### Thí nghiệm bổ sung: một mạng vượt cả tám màn, 8/8 (không nộp)
 
-Một mạng duy nhất học từ đầu tám màn cùng lúc trong 9.998.336 bước tác tử (trần nhóm tự đặt là 10 triệu), lượt chạy `runs/8-levels/from-scratch-10m`, seed 1, kết thúc ngày 24/11/2026. Mạng chỉ nhận khung hình, không được báo đang ở màn nào. Bảng dưới là checkpoint cuối, chấm bằng `evaluate.py` nguyên bản; ngưỡng vượt màn của đề là 0,8.
+Một mạng duy nhất chơi tám màn 1-1, 3-1, 3-2, 4-1, 5-1, 5-2, 6-1 và 1-4, tổng **9.998.336 bước** tác tử (trần nhóm tự đặt là 10 triệu). Mạng chỉ nhận khung hình, không được báo đang ở màn nào. Đường học:
+- 0 → 4.001.792 bước: lượt tám màn học từ đầu (`runs/8-levels/from-scratch-10m`, có 2-1 thay cho 1-4);
+- 4.001.792 → 9.998.336 bước: nhánh đi tiếp từ checkpoint 4M của lượt đó (`runs/more-levels/eight-from-old-4m`, xong ngày 01/12/2026). Nhánh này đổi 2-1 (kẹt ở bức tường x 3026) lấy 1-4, và chia bước cho từng màn theo khoảng cách tới tỉ lệ chạm cờ 0,9, có sàn và trần.
+- Cấu hình: `configs/group-8-levels-old4m.yaml` tới 8M rồi `configs/group-8-levels-old4m-final.yaml`; phân tích và dự đoán ghi trước khi chạy ở `docs/more-levels.md`, Mục 11.
 
-| Màn | 20 lượt, seed 2026 (lệnh chấm của đề) | 200 lượt (seed 7 và seed 11) | Khoảng tin cậy 95% | So với ngưỡng 0,8 |
-|---|---|---|---|---|
-| 1-1 | 19/20 | 97,5% | 94,3–98,9% | vượt |
-| 3-1 | 20/20 | 98,5% | 95,7–99,5% | vượt |
-| 3-2 | 20/20 | 97,0% | 93,6–98,6% | vượt |
-| 4-1 | 20/20 | 99,5% | 97,2–99,9% | vượt |
-| 5-1 | 16/20 | 89,5% | 84,5–93,0% | vượt |
-| 6-1 | 20/20 | 99,0% | 96,4–99,7% | vượt |
-| 5-2 | 18/20 | 75,0% | 68,6–80,5% | chưa vượt |
-| 2-1 | 3/20 | 3,5% | 1,7–7,0% | không vượt |
+Checkpoint cuối, chấm bằng `evaluate.py` nguyên bản; ngưỡng vượt màn của đề là 0,8:
 
-- **Sáu trên tám màn vượt ngưỡng.** Màn 5-2 đạt 18/20 theo lệnh chấm nhưng đó là một lần gặp may: gộp 510 lượt chấm thì tỉ lệ là 74%. Kết quả ở 5-2 phụ thuộc vào số bước NOOP đầu lượt (với 29 bước NOOP, cả 11 lượt đều chết vì địch ở x 1858–1900).
-- **Màn 2-1 hỏng ở đúng một chỗ:** bức tường gạch có lò xo ở x 3026, nơi 73/100 lượt đứng tới hết giờ. Hai thí nghiệm nối tiếp ở chỗ này (đổi mẹo cắt lượt; kiểm xem mạng có đọc đồng hồ không) đều bác bỏ giả thuyết của nhóm; cách hiểu còn lại (γ = 0,9 nhìn quá gần) chưa được kiểm.
-- **Mạng không chơi được màn lạ:** 0/480 lượt chạm cờ trên 24 màn chưa học.
-- **Giới hạn:** một lượt chạy, một seed huấn luyện; không có lượt đối chứng cho cách chia bước theo tỉ lệ hỏng dùng từ bước 2 triệu.
+| Màn | 20 lượt, seed 2026 (lệnh của đề) | 20 lượt × 10 seed (2026, 1–9) | 200 lượt (seed 7 + 11) | Gộp 400 lượt, Wilson 95% | Lần thử đầu, 200 lượt |
+|---|---|---|---|---|---|
+| 1-1 | 20/20 | 198/200 | 98,5% | 98,8% (97,1–99,5) | 97,5% |
+| 3-1 | 16/20 | 170/200 | 87,0% | **86,0%** (82,3–89,1) | 98,5% |
+| 3-2 | 20/20 | 193/200 | 95,5% | 96,0% (93,6–97,5) | 97,0% |
+| 4-1 | 20/20 | 196/200 | 98,0% | 98,0% (96,1–99,0) | 99,5% |
+| 5-1 | 17/20 | 179/200 | 91,0% | 90,3% (86,9–92,8) | 89,5% |
+| 5-2 | 20/20 | 177/200 | 83,5% | **86,0%** (82,3–89,1) | 75,0% |
+| 6-1 | 20/20 | 198/200 | 99,0% | 99,0% (97,5–99,6) | 99,0% |
+| 1-4 | 19/20 | 194/200 | 96,5% | 96,8% (94,5–98,1) | (2-1: 3,5%) |
 
-Đọc thêm: [nhật ký, Mục 17](docs/nhat-ky-trong-tu.md) (cách chạy, số chấm theo từng mốc) · báo cáo từng màn ở [docs/reports/](docs/reports/) · [soi vào bên trong mạng](docs/inside-the-network.md) · [các thí nghiệm nối tiếp ở 2-1](docs/extension-directions.md). Checkpoint và video của lượt này không nằm trên GitHub (bị `.gitignore` loại vì nặng).
+- **8/8 màn vượt ngưỡng theo cả ba cách chấm** (lệnh của đề, 10 seed, 200 lượt).
+- **3-1 và 5-2 sát ngưỡng nhất (86%).** Mỗi màn rớt dưới 16/20 ở 2/10 seed, khớp phân phối nhị thức: với tỉ lệ thật 0,86, khả năng một lần 20 lượt dưới 16 là khoảng 0,14.
+- **Lần thử đầu** (lượt học từ đầu chạy hết 10M, `runs/8-levels/from-scratch-10m`) chỉ được 6/8 trên 200 lượt: 5-2 kẹt ở 75%, 2-1 kẹt ở bức tường x 3026. Theo lệnh của đề nó được 7/8, nhưng 18/20 của 5-2 là may: gộp 510 lượt chỉ còn 74%. Nhánh 8/8 giữ checkpoint 4M, lúc 5-2 đã qua được hố khó, rồi bỏ 2-1 và dồn bước cho các màn còn thiếu.
+- **Mạng không chơi được màn lạ:** 0/480 lượt chạm cờ trên 24 màn chưa học (`docs/more-levels.md`, Mục 11.10).
+- **Giới hạn:** một seed huấn luyện; mạng 8/8 là lượt duy nhất đạt 8/8 trong bốn lượt nhiều màn của nhóm.
+
+Đọc thêm: [nhánh 8/8, Mục 11](docs/more-levels.md) · [nhật ký, Mục 17](docs/nhat-ky-trong-tu.md) (lần thử đầu, số chấm theo từng mốc) · báo cáo từng màn ở [docs/reports/](docs/reports/) · [soi vào bên trong mạng](docs/inside-the-network.md) · [các thí nghiệm nối tiếp ở 2-1](docs/extension-directions.md). Checkpoint và video của các lượt nhiều màn không nằm trên GitHub (bị `.gitignore` loại vì nặng).
 
 ## Cài đặt
 
@@ -155,7 +161,8 @@ hệ số entropy của nhóm nằm trong `ppo.py` (dòng dưới); cấu hình 
 | `mario_ppo/train_joint.py` | thí nghiệm bổ sung: một mạng học nhiều màn cùng lúc. Môi trường thứ i chơi màn `levels[i % số màn]`, nên mỗi lần cập nhật có dữ liệu của mọi màn; nhật ký và đánh giá tách theo màn. `train.py` của thầy không đổi |
 | `configs/group-1-1-and-4-1.yaml` | cấu hình cho một mạng học cả 1-1 và 4-1, 3 triệu bước (giống `group-4-1.yaml`, chỉ khác `levels` và `total_steps`): `python -m mario_ppo.train_joint --config configs/group-1-1-and-4-1.yaml run_dir=runs/1-1+4-1/from-scratch` |
 | `mario_ppo/train_joint.py` (hai khóa tùy chọn) | `stop_at_step`: dừng và lưu checkpoint ở một mốc bước định trước, chạy tiếp bằng `resume=` vẫn đúng lịch tốc độ học. `allocation`: chia bước theo tỉ lệ không chạm cờ của từng màn (có sàn và trần), ghi vào `allocation.csv`. Không có hai khóa này thì tệp chạy như cũ |
-| `configs/group-8-levels.yaml` | cấu hình cho một mạng học tám màn 1-1, 2-1, 3-1, 3-2, 4-1, 5-1, 5-2, 6-1 trong 9.998.336 bước (lượt chạy `runs/8-levels/from-scratch-10m`); hai lệnh chạy ghi ở đầu tệp |
+| `configs/group-8-levels.yaml` | cấu hình cho một mạng học tám màn 1-1, 2-1, 3-1, 3-2, 4-1, 5-1, 5-2, 6-1 trong 9.998.336 bước (lượt chạy `runs/8-levels/from-scratch-10m`, lần thử đầu, 6/8); hai lệnh chạy ghi ở đầu tệp |
+| `configs/group-8-levels-old4m.yaml`, `configs/group-8-levels-old4m-final.yaml` | mạng 8/8: nối từ checkpoint 4.001.792 của lượt trên, 2-1 đổi thành 1-4, chia bước theo khoảng cách tới 0,9; tệp thứ hai dùng từ 8.003.584 tới 9.998.336 (lượt chạy `runs/more-levels/eight-from-old-4m`); lệnh chạy ghi ở đầu tệp |
 | `configs/group-2-1-experiment.yaml` | thí nghiệm có đối chứng ở bức tường của 2-1: hai nhánh nối từ checkpoint 6.303.744 của lượt tám màn, chỉ khác `env.max_no_progress_steps` (lượt chạy `runs/2-1/wall-cut-200` và `runs/2-1/wall-cut-2000`) |
 | `experiments/` | script đo và chẩn đoán, không huấn luyện: chỗ chết (`death_look.py`), chấm đủ 31 giá trị NOOP (`noop_sweep.py`), màn chưa học (`unseen_levels.py`), giá trị critic theo từng bước (`value_trace.py`), bức tường ở 2-1 (`clock_swap.py`, `wall_scroll.py`), cây ăn thịt (`piranha_check.py`), hình của báo cáo từng màn (`level_curves.py`) |
 | `docs/` | `nhat-ky-trong-tu.md` (nhật ký thí nghiệm), `reports/report-<màn>.md` (báo cáo từng màn), `inside-the-network.md`, `extension-directions.md` |
