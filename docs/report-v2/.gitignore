@@ -1,0 +1,5 @@
+.fmt/
+*.aux
+*.log
+*.out
+.claude/distill/

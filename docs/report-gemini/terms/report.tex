@@ -1,0 +1,369 @@
+% Báo cáo đồ án "Dạy Mario vượt màn bằng PPO", bản 2 (16/12/2026).
+% Biên dịch: bash docs/report-v2/build.sh   (dựng format XeLaTeX cục bộ nếu máy thiếu xelatex)
+% Hình: python docs/report-v2/make_figures.py   (chỉ đọc runs/, ghi vào figures/)
+\documentclass[10pt,twocolumn,a4paper]{article}
+\usepackage[a4paper,top=17mm,bottom=17mm,left=15mm,right=15mm,columnsep=6.5mm,headsep=5mm,footskip=8mm]{geometry}
+\usepackage{fontspec}
+\usepackage{amsmath}
+\usepackage{unicode-math}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{TeX Gyre Heros}[Scale=0.92]
+\setmonofont{Latin Modern Mono}[Scale=0.95]
+\setmathfont{TeX Gyre Pagella Math}
+
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs,array,tabularx,multirow}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage[font={small,sf},labelfont={bf,sf},labelsep=period,skip=4pt]{caption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+\usepackage{dblfloatfix}
+
+% ---- màu và kiểu chữ ----
+\definecolor{accent}{HTML}{1F4E79}
+\definecolor{rule}{HTML}{9AA7B4}
+\definecolor{shade}{HTML}{EEF3F8}
+\definecolor{good}{HTML}{DCEBF7}
+\definecolor{bad}{HTML}{FBE3D6}
+\newcommand{\hb}[1]{{\setlength{\fboxsep}{1pt}\colorbox{good}{#1}}}
+\newcommand{\hw}[1]{{\setlength{\fboxsep}{1pt}\colorbox{bad}{#1}}}
+
+\titleformat{\section}{\sffamily\large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\normalsize\bfseries\color{accent}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{8pt plus 2pt minus 2pt}{3pt plus 1pt}
+\titlespacing*{\subsection}{0pt}{5pt plus 2pt minus 1pt}{2pt plus 1pt}
+\titleformat{\paragraph}[runin]{\normalsize\bfseries}{}{0pt}{}[.]
+\titlespacing*{\paragraph}{0pt}{3pt plus 1pt}{0.45em}
+\captionsetup[table]{position=top}
+\renewcommand{\figurename}{Hình}\renewcommand{\tablename}{Bảng}\renewcommand{\refname}{Tài liệu tham khảo}
+\hyphenpenalty=10000\exhyphenpenalty=10000 % tiếng Việt không ngắt âm tiết
+\setlist{nosep,leftmargin=1.1em}
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{3.6pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\abovedisplayskip}{4pt plus 1pt minus 1pt}\setlength{\belowdisplayskip}{4pt plus 1pt minus 1pt}
+\renewcommand{\topfraction}{0.9}\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.08}\renewcommand{\floatpagefraction}{0.85}\renewcommand{\dblfloatpagefraction}{0.85}
+\setcounter{topnumber}{3}\setcounter{dbltopnumber}{2}
+
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{rule} Dạy Mario vượt màn bằng PPO}
+\fancyhead[R]{\sffamily\footnotesize\color{rule} Nhóm [số nhóm]}
+\fancyfoot[C]{\sffamily\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\sffamily\footnotesize\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\Y}{\ensuremath{Y}}
+\newcommand{\tabsf}{\sffamily\footnotesize\renewcommand{\code}[1]{\texttt{##1}}}
+
+\begin{document}
+
+\twocolumn[{%
+\begin{center}
+{\sffamily\fontsize{17}{21}\selectfont\bfseries\color{accent} Dạy Mario vượt màn bằng PPO\par}
+\vspace{3pt}
+{\sffamily\normalsize Báo cáo đồ án cuối kỳ, học phần Học tăng cường, học kỳ 1 năm học 2026--2027\par}
+\vspace{3pt}
+{\normalsize Nhóm [số nhóm]: [Họ tên 1], [Họ tên 2], [Họ tên 3], [Họ tên 4]\par}
+\vspace{8pt}
+\begin{minipage}{0.94\textwidth}
+\setlength{\fboxsep}{7pt}%
+\colorbox{shade}{\begin{minipage}{\dimexpr\textwidth-14pt}\small
+\textbf{\sffamily\color{accent}Tóm tắt.} Nhóm tự cài đặt PPO actor--critic và huấn luyện tác tử (agent) chơi Super Mario Bros từ điểm ảnh. Bản cài đặt vượt qua 35/35 bài kiểm tra của đề. Theo giao thức đánh giá của đề, ba checkpoint nộp đạt 20/20 (1-1), 19/20 (màn thưởng 4-1) và 18/20 (ngoài danh sách 2-3), đều học từ đầu với tổng cộng 3,89M bước. Nhóm rút ra ba phát hiện chính. (1) Do script đánh giá \emph{lấy mẫu} hành động (action) từ chính sách ngẫu nhiên (stochastic policy), phần lớn lượt thất bại ở các mạng đã đo là lỗi do lấy mẫu. Giảm hệ số entropy (entropy coefficient) cuối lần chạy (training run) tăng tỉ lệ chạm cờ thêm 0,12. (2) Hệ số chiết khấu (discount factor) $\gamma$ tác động ngược chiều tùy màn: $\gamma=0{,}97$ làm 1-1 giảm mạnh nhưng tăng gần gấp đôi số lượt (episode) chạm cờ ở 2-1 trên cả hai seed. (3) Khi vùng gây chết rải rác (2-3), nút thắt là số lần Mario tới vùng khó, nên xuất phát lại gần điểm vừa chết hiệu quả hơn thêm bước. Ở phần mở rộng, một mạng học tám màn trong 10M bước đạt ngưỡng 0,8 ở cả tám.
+\end{minipage}}
+\end{minipage}
+\end{center}
+\vspace{4pt}
+}]
+
+% =====================================================================
+\section{Bài toán và kết quả}\label{sec:intro}
+
+\paragraph{Mô hình hóa} Tác tử nhận 4 khung xám $84\times84$ xếp chồng, lặp mỗi hành động 4 khung. Nhóm đổi phần thưởng (reward) véc-tơ $[\Delta x,\ \text{giờ},\ \text{chết},\ \text{xu},\ \text{địch}]$ thành số thực bằng trọng số $\mathbf w=(1,1,2,0,0)$ để ưu tiên tiến theo trục $x$ và tránh chết. Khi Mario chạy đều, phần thưởng khoảng 0,33 mỗi bước; với $\gamma=0{,}9$, hàm giá trị (value function) $V\approx3{,}3$ và phạt chết là $-1{,}67$. Do thang đã nhỏ, nhóm tắt chuẩn hóa phần thưởng. Lượt \emph{kết thúc} (terminated) khi Mario chết, chạm cờ hoặc hết giờ. Riêng lúc huấn luyện, môi trường (environment) \emph{cắt ngắn lượt} (truncated) sau 200 bước không đạt $x$ mới và cộng phần thưởng 2 khi chạm cờ.
+
+\paragraph{Giao thức đánh giá của nhóm} Giao thức đánh giá của đề chỉ có 20 lượt, quá ít để so cấu hình. Nhóm dùng chỉ số \Y{} là tỉ lệ chạm cờ trên 200 lượt (100 lượt seed 7 và 100 lượt seed 11), đo bằng chính \code{evaluate.py}. Nhóm còn đánh giá 10 seed $\times$ 20 lượt (seed 2026 và 1--9). Bảng~\ref{tab:main} cho thấy lý do cần cả hai: hai phép đo 200 lượt (cột 10 seed và \Y{}) chỉ lệch 0,005--0,020, còn lần đo 20 lượt của 2-3 (18/20 = 0,90) lệch \Y{} tới 0,055.
+
+\begin{table}[tb]
+\caption{\textbf{Kết quả ba checkpoint nộp.} Đề: giao thức đánh giá của đề (20 lượt, seed 2026; ngưỡng vượt màn 16/20). 10 seed: tổng 10 lần đánh giá 20 lượt. \Y{}: tỉ lệ chạm cờ trên 200 lượt (seed 7 và 11). Cả ba học từ đầu; 2-3 gồm hai chặng, chặng 2 tiếp tục từ checkpoint chặng 1 của nhóm.}\label{tab:main}
+\tabsf
+\begin{tabularx}{\columnwidth}{@{}l R R R R R@{}}
+\toprule
+Màn & Bước (M) & Phút & Đề (/20) & 10 seed (/200) & \Y{}\\
+\midrule
+1-1 (bắt buộc) & 0,61 & 42 & 20 & 198 & 0,985\\
+4-1 (thưởng) & 0,82 & 62 & 19 & 197 & 0,980\\
+2-3 (ngoài DS) & 2,46 & 138 & 18 & 195 & 0,955\\
+\midrule
+Tổng & 3,89 & 242 & & & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{figures/frames.pdf}
+\caption{\textbf{Điểm khó tiêu biểu của từng màn} trích từ khung hình gốc của checkpoint nộp. 1-1: hố giữa hai cầu thang, vùng gây chết nhiều nhất ở 0,31M bước. 4-1: ống cây ăn thịt ở $x\approx2050$, với Lakitu ở góc trên, vùng gây chết lớn nhất. 2-3: hố lên bệ cao, vùng gây chết chính của các lần chạy \code{simple}.}\label{fig:frames}
+\end{figure}
+
+\paragraph{Chọn màn} Nhóm thử nghiệm checkpoint 1-1 và 4-1 trên các màn ứng viên chưa huấn luyện để chọn màn Mario đi xa nhất. Trong danh sách màn thưởng, 4-1 dẫn đầu ($x$ trung bình 1128 so với 273--593). Nhóm huấn luyện 4-1 từ đầu và không học chuyển giao (transfer learning) (Mục~\ref{sec:fail11}). Ngoài danh sách, 2-2 và 2-3 đi xa nhất; nhóm chọn 2-3 vì lượt ngắn hơn 2--4 lần và lượt thất bại tập trung tại vài vị trí rõ ràng. Hình~\ref{fig:frames} cho thấy cả ba màn đều đòi hỏi nhảy đúng nhịp.
+
+\begin{table*}[t]
+\caption{\textbf{Cấu hình cuối, phần cứng và tốc độ của từng lần chạy nộp}, so với \code{configs/default.yaml}. Chung cho mọi lần chạy: Adam ($\varepsilon=10^{-5}$), tham số GAE $\lambda=0{,}95$, cắt chuẩn gradient 0,5, chuẩn hóa lợi thế (advantage) theo minibatch, 4 khung xếp chồng, 0--30 NOOP đầu lượt. Ô tô màu ở cột chặng 2: khóa đổi so với chặng 1.}\label{tab:config}
+\tabsf
+\begin{tabularx}{\textwidth}{@{}P{4.3cm} L L L L L@{}}
+\toprule
+Khóa & Mặc định & 1-1 & 4-1 & 2-3 chặng 1 & 2-3 chặng 2\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Môi trường và phần thưởng}}\\
+Tập hành động & \code{simple} (7) & \code{simple} & \code{simple} & \code{right\_only} (5) & \code{right\_only}\\
+Trọng số xu, địch & 0,05 & 0 & 0 & 0 & 0\\
+Chuẩn hóa phần thưởng & có & không & không & không & không\\
+Thang phần thưởng & $\times1$ & $\times1$ & $\times1$ & $\times1$ & \hb{$\times0{,}5$}\\
+Cắt ngắn lượt khi không tiến & -- & 200 bước & 200 bước & 200 bước & 200 bước\\
+Phần thưởng chạm cờ & -- & +2 & +2 & +2 & \hb{+1}\\
+\code{FailureRestart} & -- & -- & -- & $p=0{,}5$ & $p=0{,}5$\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Thu dữ liệu và cập nhật}}\\
+Môi trường $\times$ bước mỗi lô dữ liệu & $16\times256$ & $16\times256$ & $16\times256$ & $16\times128$ & $16\times128$\\
+Minibatch $\times$ epoch & $8\times4$ & $16\times10$ & $16\times10$ & $8\times10$ & $8\times10$\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Siêu tham số PPO}}\\
+Tốc độ học & $2{,}5{\cdot}10^{-4}\to0$ & theo KL, trần $4{\cdot}10^{-4}$ & theo KL, trần $6{\cdot}10^{-4}$ & theo KL, trần $8{\cdot}10^{-4}$ & như chặng 1\\
+Hệ số chiết khấu $\gamma$ & 0,9 & 0,9 & 0,9 & 0,9 & \hb{0,95}\\
+Biên cắt $\epsilon$; \code{target\_kl} & 0,2; -- & 0,15; 0,03 & 0,15; 0,03 & 0,15; 0,03 & 0,15; 0,03\\
+Hệ số critic $c_v$ & 0,25 & 0,5 & 0,5 & 0,5 & 0,5\\
+Hệ số entropy $c_e$ & 0,01 & $0{,}01\to0{,}001$ & $0{,}01\to0{,}001$ & $0{,}01\to0{,}001$ & \hb{$-0{,}004$}\\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Thực thi}}\\
+Số bước & 5.000.000 & 614.400 & 819.200 & 1.843.200 & +614.400\\
+Máy; tốc độ (bước/giây) & -- & A; 246 & A; 219 & B; 491 & B; 136\\
+Thời gian & -- & 42 phút & 62 phút & 63 phút & 75 phút\\
+\bottomrule
+\end{tabularx}\\[2pt]
+{\scriptsize\sffamily Máy A: AMD Ryzen 5 4600H (6 lõi, 12 luồng), GTX 1650 Ti 4 GB, WSL2. Máy B: CPU 16 luồng, RTX 5060 Ti, WSL2.}
+\end{table*}
+
+% =====================================================================
+\section{Cài đặt}\label{sec:impl}
+
+\paragraph{Wrapper} \code{FrameSkip} lặp mỗi hành động 4 khung, cộng phần thưởng véc-tơ và lấy \code{max} từng điểm ảnh của 2 khung cuối để khử nhấp nháy sprite NES. \code{GrayResize} chuyển ảnh xám rồi thu về $84\times84$ bằng \code{INTER\_AREA} để giữ sprite nhỏ. \code{ScalarizeReward} tính $\mathbf w^\top\mathbf r$ từ phần thưởng véc-tơ $\mathbf r$.
+
+\paragraph{Mạng} Mạng actor--critic dùng Nature-CNN~\cite{dqn} (32@8$\times$8/4 $\to$ 64@4$\times$4/2 $\to$ 64@3$\times$3/1 $\to$ FC 512) với đầu chính sách (policy) $\pi$, đầu hàm giá trị $V$ và 1.688.232 tham số (với 7 hành động). Nhóm khởi tạo trực giao: hệ số 0,01 ở đầu chính sách (phân phối đầu gần đều) và 1 ở đầu hàm giá trị.
+
+\paragraph{PPO và GAE} PPO tối ưu mục tiêu thay thế có cắt (clipped surrogate objective) $L^\pi$ với biên cắt (clip range) $\epsilon$ để giới hạn độ đổi chính sách. GAE ước lượng lợi thế $\hat A_t$ (tham số $\lambda$) để cân bằng phương sai và độ lệch. Với $\rho_t=\pi_\theta(a_t|s_t)/\pi_{\text{cũ}}(a_t|s_t)$ ở trạng thái (state) $s_t$, hành động $a_t$:
+\begin{gather}
+L^{\pi}=-\mathbb E_t\big[\min\big(\rho_t\hat A_t,\ \mathrm{clip}(\rho_t,1{-}\epsilon,1{+}\epsilon)\hat A_t\big)\big],\\
+\hat A_t=\delta_t+\gamma\lambda(1-d_t)(1-c_t)\hat A_{t+1},
+\end{gather}
+với sai số TD $\delta_t=r_t+\gamma(1-d_t)V(s_{t+1})-V(s_t)$, phần thưởng $r_t$, cờ kết thúc $d_t$, cờ cắt ngắn lượt $c_t$. Điểm then chốt là tách hai cờ này. Khi cắt ngắn lượt, nhóm ước lượng tự tham chiếu (bootstrapping) bằng $V(s_{t+1})$ từ quan sát cuối thay vì gán 0; gán 0 làm critic học sai rằng đứng yên lâu là chết. Mất mát critic là $L^V=(V(s_t)-\hat R_t)^2$, với lợi tức (return) mục tiêu $\hat R_t=\hat A_t+V_{\text{cũ}}(s_t)$. Mất mát tổng $L=L^\pi+c_vL^V-c_e\mathbb E[H(\pi)]$, với entropy $H(\pi)$ duy trì khám phá (exploration). Mỗi lần cập nhật (update), \code{ppo\_update} xáo trộn lô dữ liệu (rollout), chia minibatch và lặp nhiều epoch. Hàm chuẩn hóa lợi thế theo minibatch, cắt chuẩn gradient ở 0,5 và dừng sớm khi approxKL vượt \code{target\_kl}.
+
+\begin{table}[tb]
+\caption{\textbf{Kết quả \code{pytest -q}} trên bài kiểm tra của đề (commit \code{50564de}, 80 giây).}\label{tab:pytest}
+\tabsf
+\begin{tabularx}{\columnwidth}{@{}L c c c c c c@{}}
+\toprule
+Mô-đun & wrappers & model & gae & ppo & pipeline & Tổng\\
+\midrule
+Qua / tổng & 7/7 & 5/5 & 8/8 & 10/10 & 5/5 & 35/35\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Mở rộng chỉ dùng khi huấn luyện} Nhóm đặt mở rộng môi trường trong nhánh \code{if not eval\_mode:} của \code{make\_env}: cắt ngắn lượt khi không tiến, phần thưởng chạm cờ và \code{FailureRestart} (Mục~\ref{sec:fail23}). Trình huấn luyện \code{train\_joint.py} thêm lịch hệ số entropy và tốc độ học (learning rate) theo approxKL. Mọi tùy chọn mới mặc định tắt để giữ hành vi cũ. Nhóm giữ nguyên \code{evaluate.py} cùng \code{eval\_mode} và kiểm tra bằng \code{experiments/check\_rules.sh} (Bảng~\ref{tab:pytest}).
+
+\paragraph{Tốc độ học theo approxKL} Bộ điều khiển chỉnh tốc độ học $\eta$ theo approxKL để ổn định mức đổi chính sách. Chính sách càng tập trung thì cùng $\eta$ càng làm nó đổi mạnh. Theo khai triển bậc hai $\mathrm{KL}(\pi_{\text{cũ}}\|\pi_{\text{mới}})\approx S\eta^2$ ($S=\tfrac12u^\top Fu$, hướng $u$, ma trận Fisher $F$), $S$ tăng 8 lần ở 1-1 và 56 lần ở 4-1 khi entropy giảm. Với lịch tuyến tính của đề, approxKL chỉ đạt 0,005--0,008 trong 1/5 đầu lần chạy, tức mức cập nhật quá nhỏ. Nhóm nhân $\eta$ với 1,5 khi $\mathrm{KL}<0{,}013$, chia 1,5 khi $\mathrm{KL}>0{,}03$ và chặn bằng trần giảm tuyến tính về 0. Thực tế, biên cắt $\epsilon=0{,}15$ giữ KL quanh 0,023 và $\eta$ chạm trần 147/150 lần cập nhật. Đánh giá của nhóm: lợi ích chính đến từ trần cao hơn (gấp 1,6--3,2 lần mặc định), còn bộ điều khiển chỉ dự phòng. Nhóm chưa tách riêng hai yếu tố này.
+
+\paragraph{Lỗi đã gặp} Bốn lỗi tốn nhiều thời gian nhất:
+\begin{itemize}
+\item \emph{Tiền xử lý lệch script đánh giá:} Bản đầu không lấy \code{max} hai khung và thu ảnh khác cách. Mạng 1,35M bước đạt 96/100 với bộ đánh giá riêng nhưng chỉ \hw{4/100} với \code{evaluate.py}; từ đó nhóm chỉ dùng \code{evaluate.py}.
+\item \emph{Lần chạy thử đầu:} Nhóm lặp hành động 2 khung thay vì 4 khiến chân trời hiệu dụng (effective horizon) còn 20 khung. Nhóm cũng dùng lô dữ liệu 1.000 mẫu và đổi 8 tham số cùng lúc. Kết quả là \hw{0/20} ở 1M bước, nên không rõ nguyên nhân.
+\item \emph{Tiến trình nền bỏ qua tín hiệu ngắt:} Lần chạy vượt gấp 5,6 lần số bước dự định; nhóm khắc phục bằng \code{stop\_at\_step}.
+\item \emph{Định hình phần thưởng (reward shaping) khi rơi hố theo \code{info}:} Cách đọc \code{info} sai ở 19/60 lượt chết, nên không checkpoint nộp nào dùng kỹ thuật này.
+\end{itemize}
+
+% =====================================================================
+\section{Thiết lập huấn luyện}\label{sec:setup}
+
+Bảng~\ref{tab:config} tổng hợp cấu hình, phần cứng và tốc độ. Thay đổi lớn nhất so với mặc định là số bước gradient (gradient step) mỗi lô dữ liệu: $16\times10=160$ so với $8\times4=32$, gấp 5 lần. Vì PPO là on-policy, dùng lại mỗi mẫu 10 lần thay vì 4 khiến chính sách mới dễ lệch khỏi chính sách thu dữ liệu. Nhóm siết biên cắt $\epsilon$ từ 0,2 xuống 0,15 và thêm \code{target\_kl} để dừng epoch sớm. Ở 2-3, lô dữ liệu giảm còn $16\times128$, chia 8 minibatch nên minibatch vẫn 256 mẫu. Số bước gradient mỗi 4.096 bước vẫn là 160, nhưng tác tử làm mới dữ liệu nhanh gấp đôi.
+
+\paragraph{Phần cứng và tốc độ} Trên máy A, trình giả lập trên CPU chiếm 82\% thời gian, nên GPU chỉ nhanh hơn CPU 1,76 lần (245 so với 139 bước/giây). Số lõi CPU quyết định tốc độ nhiều hơn GPU. Ở 2-3, chặng 2 chậm hơn chặng 1 3,6 lần (136 so với 491 bước/giây): chặng 2 chỉ chiếm 25\% số bước nhưng chiếm 55\% thời gian chạy.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/curves.pdf}
+\caption{\textbf{Đường cong học của ba checkpoint nộp.} (a)--(c): trung bình 100 lượt huấn luyện gần nhất; riêng 2-3 chỉ tính lượt xuất phát từ đầu màn và nhân 2 lợi tức chặng 2 để cùng thang với chặng 1. (d)--(f): làm trơn trên khoảng 41 nghìn bước. Vạch chấm ở 1,84M đánh dấu 2-3 chuyển sang chặng 2.}\label{fig:curves}
+\end{figure*}
+
+% =====================================================================
+\section{Đường cong học}\label{sec:curves}
+
+Hình~\ref{fig:curves} trình bày đủ sáu chỉ số đề yêu cầu. Do huấn luyện có cắt ngắn lượt, phần thưởng chạm cờ và NOOP ngẫu nhiên, nhóm không so trực tiếp số liệu này với đánh giá mà dùng phát hiện lần chạy lỗi.
+
+\paragraph{Lợi tức, $x$ và tỉ lệ chạm cờ (a--c)} Tỉ lệ chạm cờ huấn luyện vượt 0,8 ở 385 nghìn bước (1-1) và 504 nghìn bước (4-1), sớm hơn cấu hình cũ (0,70M và 0,86M). Đường học 2-3 tăng chậm và dao động suốt 2,5M bước. Khi sang chặng 2, cả ba đường 2-3 giảm mạnh rồi hồi phục: ở lần chạy checkpoint nộp, \Y{} giảm từ 182/200 (1,84M) xuống 70/200 (1,95M) rồi lên 191/200 (2,46M). Chặng 2 đổi đồng thời $\gamma$, thang phần thưởng và hệ số entropy (từ $+0{,}001$ sang $-0{,}004$). Ở bước 1,95M, lần chạy một chặng giữ $\gamma$ và giảm dần hệ số entropy đạt 148/200. Đợt giảm đến từ thay đổi đột ngột này, nhưng nhóm chưa tách được tham số gây ra.
+
+\paragraph{Entropy (d)} Đổi entropy $H$ sang số hành động hiệu dụng $e^{H}$ giúp dễ hình dung độ ngẫu nhiên. Cuối lần chạy, 1-1 ($H=0{,}44$) và 4-1 ($H=0{,}42$) còn khoảng 1,5 hành động hiệu dụng mỗi trạng thái, tức chính sách vẫn ngẫu nhiên đáng kể khi lấy mẫu (Mục~\ref{sec:sampling}). Màn 2-3 dùng 5 hành động nên bắt đầu từ $\ln5=1{,}61$; hệ số entropy âm ở chặng 2 hạ $H$ từ 0,19 xuống 0,16, tức khoảng 1,2 hành động hiệu dụng, gần như tất định.
+
+\paragraph{approxKL và tỉ lệ cắt (e--f)} Luật tốc độ học và biên cắt giữ mức đổi chính sách ổn định. Sau 50--150 nghìn bước, approxKL đạt 0,02--0,023 rồi đi ngang trước khi giảm về 0 theo trần tốc độ học. Tỉ lệ cắt (clip fraction) đạt đỉnh 0,36--0,39 rồi giảm tương tự. Do không có đỉnh approxKL hay sụt lợi tức vì lần cập nhật mất ổn định, nhóm không cần giảm thêm $\epsilon$.
+
+\paragraph{Bước tăng vọt của 1-1 và 4-1} Bước tăng vọt xuất hiện khi vùng chặn lớn nhất không còn gây chết, vì $\Pr(\text{cờ})=\prod_z(1-d_z)$ ($d_z$ là xác suất chết ở vùng $z$). Ở 1-1, tỉ lệ chạm cờ tăng từ 5 lên 55/100 giữa 0,20M và 0,31M bước khi vùng $x$ 1792--2047 (hai nhóm Goomba) không còn gây chết. Số lượt chết tại đây giảm từ 45 (0,20M) xuống 10 (0,31M) và còn 1--2 từ 0,41M. Màn 4-1 tăng vọt hai lần; lần lớn ở 0,41--0,51M (46 lên 81/100) khi Mario vượt ống cây ăn thịt và gai Lakitu. Ngược lại, 2-3 không có bước tăng vọt (tối đa $+0{,}17$ giữa hai checkpoint) vì vùng gây chết rải trên 6--8 vị trí và giảm chậm.
+
+
+% =====================================================================
+\section{Thí nghiệm so sánh: hệ số chiết khấu \texorpdfstring{$\gamma$}{gamma}}\label{sec:cmp}
+
+Thí nghiệm chính chỉ đổi duy nhất $\gamma$ với hai seed mỗi nhánh. Đối chiếu với kết quả phụ ở 1-1 cho thấy tác dụng của $\gamma$ trái chiều nhau.
+
+\subsection{Màn 2-1: bức tường lò xo}
+
+\paragraph{Bối cảnh} Ở 2-1, Mario phải lùi lấy đà để nhảy qua bức tường cao cạnh lò xo ($x\approx3026$). Nhóm khởi tạo từ checkpoint bước 6.303.744 của lần chạy học chung tám màn (Mục~\ref{sec:multi}). Checkpoint này đạt 8/100 ở 2-1; cuối lần chạy gốc, 73/100 lượt đứng trước tường tới hết giờ.
+
+\paragraph{Giả thuyết (ghi trước khi chạy)} Với $\gamma=0{,}9$, phần thưởng cách 30 bước chỉ còn $0{,}9^{30}=4\%$, khiến phân bổ tín dụng theo thời gian (temporal credit assignment) quá ngắn để học lùi lấy đà. Nhóm dự đoán $\gamma=0{,}97$ giúp Mario qua tường và thoát khe ống ($x\approx2066$), nhưng không giúp đoạn rùa có cánh ($x\approx2666$) vốn cần phản xạ. Thí nghiệm này chỉ kiểm chứng dự đoán về tường.
+
+\paragraph{Thiết kế} Hai nhánh tiếp tục từ checkpoint 6.303.744 và học riêng 2-1 thêm khoảng 1,5M bước. Hai cấu hình chỉ khác nhau ở tham số \code{gamma}. Mỗi nhánh chạy hai seed và đánh giá 200 lượt ở checkpoint cuối.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{figures/gamma.pdf}
+\caption{\textbf{Cùng một thay đổi $\gamma$, hai kết quả ngược nhau.} (a) 2-1, hai seed mỗi nhánh (chấm). (b) 1-1, một cặp lần chạy ở 614.400 bước. *Cột gạch chéo: nhánh $\gamma=0{,}97$ còn nhân phần thưởng với 0,3 và đổi lô dữ liệu (Bảng~\ref{tab:factorial}), nên đây là kết quả phụ.}\label{fig:gamma}
+\end{figure}
+
+\paragraph{Kết quả} Nâng $\gamma$ làm số lượt chạm cờ tăng gần gấp đôi ở cả hai seed (Hình~\ref{fig:gamma}a; 83/200 so với 149 và 147/200; kiểm định chính xác Fisher ở seed 1: $p=3\cdot10^{-11}$). Con số này che khuất mức đổi thật ở bức tường. Chỉ xét lượt tới tường, tỉ lệ qua tường trong 200 bước đầu tăng từ 3,1\% (8/256 lượt, gộp hai seed) lên 97,6\% (289/296), khoảng 31 lần. Ở nhánh $\gamma=0{,}97$, các lượt thất bại còn lại kết thúc trước tường. Nhánh $\gamma=0{,}97$ khởi đầu chậm: ngay sau khi đổi $\gamma$, gradient của critic gấp khoảng 22 lần actor. Mất mát critic cần khoảng 60 lần cập nhật để giảm từ 7,7 xuống 2.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/xhist.pdf}
+\caption{\textbf{Phân bố vị trí $x$ cuối các lượt thất bại} (cột rộng 64 điểm ảnh). Xám: checkpoint giữa lần chạy. Màu và tam giác: checkpoint nộp, gộp 380 lượt khác nhau (200 lượt seed 7 và 11, cộng 9 seed $\times$ 20 lượt); mỗi tam giác biểu thị một lượt.}\label{fig:xhist}
+\end{figure*}
+
+\paragraph{Thí nghiệm phụ: ngưỡng cắt ngắn lượt} Ban đầu, nhóm nghi cắt ngắn lượt sau 200 bước làm ngắt các lần thử vượt tường. Tăng ngưỡng lên 2000 bước cho kết quả không nhất quán giữa hai seed ($p=3\cdot10^{-14}$ ở seed 1, $p=0{,}06$ ở seed 2). Không nhánh $\gamma=0{,}9$ nào học được cách qua tường, nên biến quyết định là $\gamma$, không phải ngưỡng cắt ngắn lượt.
+
+\subsection{Màn 1-1: \texorpdfstring{$\gamma$}{gamma} lớn có hại}
+
+Trong thiết kế giai thừa từng phần ở 1-1 (Bảng~\ref{tab:factorial}), yếu tố “$\gamma=0{,}97$, phần thưởng $\times0{,}3$” có hiệu ứng chính \hw{$-0{,}51$} lên \Y{}, trái dự đoán ghi trước ($\approx0$). Hiệu ứng này lẫn với một tương tác và yếu tố còn đổi thang phần thưởng, nên đây là kết quả phụ; cặp lần chạy trực tiếp cho 0,610 so với 0,145 (Hình~\ref{fig:gamma}b). Cơ chế: ở 0,4M bước, tỉ lệ tín hiệu trong gradient chính sách giảm từ 15\% xuống 4\%, vì chân trời dài cộng nhiễu từ nhiều phần thưởng tương lai vào lợi thế. Bảng~\ref{tab:factorial} còn cho thấy chỉ ba trong bảy yếu tố có hiệu ứng vượt độ lệch giữa các seed (khoảng 0,05): $\gamma$, tốc độ học theo approxKL và lịch hệ số entropy. Bốn yếu tố còn lại nằm trong nhiễu, nên nhóm không tinh chỉnh thêm.
+
+\begin{table}[tb]
+\caption{\textbf{Hiệu ứng chính lên \Y{} ở màn 1-1 (614.400 bước)}, hai đợt thiết kế giai thừa từng phần, xếp theo độ lớn trong mỗi đợt. Ô tô màu: $|\Delta\Y{}|>0{,}05$, tức vượt độ lệch giữa các seed. SE: sai số chuẩn, chỉ tính nhiễu nhị thức.}\label{tab:factorial}
+\tabsf
+\begin{tabularx}{\columnwidth}{@{}L r r l@{}}
+\toprule
+Yếu tố (so với đối chứng) & $\Delta\Y{}$ & Dự đoán & Cấu hình cuối\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Đợt 1: $2^{3-1}$, seed 1, SE 0,035}}\\
+$\gamma$ 0,97, phần thưởng $\times0{,}3$ (so với 0,9) & \hw{$-0{,}510$} & $\approx0$ & bỏ\\
+Tốc độ học theo KL (so với tuyến tính) & \hb{$+0{,}140$} & $>0$ & giữ\\
+Lô dữ liệu $16\times256$ (so với $8\times512$) & $+0{,}045$ & $<0{,}04$ & giữ\\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Đợt 2: $2^{4-1}$, seed 2, SE 0,016}}\\
+Hệ số entropy $0{,}01\to0{,}001$ (so với 0,01) & \hb{$+0{,}119$} & $+0{,}025$ & giữ\\
+Trần đầu $6{\cdot}10^{-4}$ (so với $4{\cdot}10^{-4}$) & $+0{,}041$ & $+0{,}015$ & chỉ 4-1\\
+Trần cuối $10^{-4}$ (so với 0) & $-0{,}039$ & $+0{,}040$ & bỏ\\
+$\lambda$ 0,95 (so với 1) & $+0{,}009$ & $+0{,}030$ & giữ\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Kết luận} Tác dụng của $\gamma$ phụ thuộc từng màn. $\gamma$ lớn giúp vượt chướng ngại cần \emph{chờ hoặc lùi lại} (tường 2-1, và ở mức nhỏ hơn là hố 2-3, Mục~\ref{sec:fail23}), nhưng gây hại ở màn thiên về phản xạ (1-1).
+
+% =====================================================================
+\section{Phân tích thất bại}\label{sec:fail}
+
+Ba checkpoint nộp thất bại 4, 6 và 14 trên 380 lượt (Hình~\ref{fig:xhist}). So với checkpoint giữa lần chạy, tỉ lệ thất bại giảm khoảng 43 lần ở 1-1 (45\% xuống 1,1\%), 34 lần ở 4-1 (54\% xuống 1,6\%) và 2,4 lần ở 2-3 (9\% xuống 3,7\%). Nhóm chia lượt thất bại thành lỗi do lấy mẫu và lỗi do kỹ năng, vì hai loại cần cách sửa khác nhau.
+
+\subsection{Lỗi do lấy mẫu và lỗi do kỹ năng}\label{sec:sampling}
+
+\paragraph{Quan sát} Nhóm cho cùng một mạng chạy từ cùng điểm xuất phát. Một lần tác tử lấy mẫu như script đánh giá; một lần chọn hành động tham lam (greedy action) có xác suất lớn nhất. Ở cả ba mạng đã đo, hành động tham lam loại bỏ 71--74\% số lượt thất bại. Mạng 1-1 (1,2M bước) giảm từ 11 còn 3 lượt thất bại trên 100; 4-1 học chuyển giao từ 19 còn 5; một mạng 2-3 từ 14 còn 4. Vậy khoảng ba phần tư lỗi của mạng gần hội tụ là lỗi do lấy mẫu, không phải thiếu kỹ năng. Khi lấy mẫu, khoảng 25\% hành động khác hành động tham lam.
+
+\paragraph{Giải thích} Điều chuẩn entropy (entropy regularization) cộng entropy để duy trì khám phá, nhưng cản khai thác (exploitation). Dưới hệ số $c$, chính sách tối ưu cục bộ là $\pi(a)\propto\exp(\hat A(a)/c)$: chính sách vẫn chọn hành động kém hơn $\Delta$ với xác suất tương đối $e^{-\Delta/c}$. Với $K$ quyết định then chốt đúng ở xác suất $p$, $\Pr(\text{cờ})\approx p^K$: khi $K=10$, $p=0{,}99$, kết quả chỉ là 0,90.
+
+\paragraph{Cách sửa} Giảm tuyến tính hệ số entropy từ 0,01 xuống 0,001 tăng \Y{} thêm 0,119 (Bảng~\ref{tab:factorial}), gấp gần 5 lần dự đoán, hạ entropy cuối từ 0,61--0,67 xuống 0,44--0,50. Tuy vậy, giảm hệ số entropy \emph{không} sửa lỗi do kỹ năng. Ở 2-3, đặt hệ số entropy âm sớm khi chưa đủ kỹ năng khóa chính sách vào cú nhảy sai, làm lượt chết từ $x=2304$ tăng từ 18 lên 31. Vì vậy, nhóm chạy phép thử hành động tham lam trước khi giảm hệ số entropy.
+
+\subsection{Màn 1-1 và 4-1}\label{sec:fail11}
+
+\paragraph{1-1} Trên 6.100 lượt, bốn vùng gây chết làm thất bại 2,9--4,0\% lượt đi tới mỗi vùng. Đó là Goomba sau Koopa ($x$ 1760--1824), nhóm Goomba dưới gạch (1920--2048), hố giữa hai cầu thang (2432--2496) và cú nhảy vướng gạch thấp (2688--2784). Checkpoint nộp chỉ còn 4 lượt thất bại rải trên ba vùng ($x$ 1956 và 2018, 2470, 2760), không vùng nào quá 2 lượt. Không còn nút thắt trội hơn để huấn luyện thêm. Ở hố $x\approx2470$, tác tử thường giữ nút nhảy từ cú trước, nhưng ảnh không cho thấy trạng thái nút.
+
+\paragraph{4-1} Vùng gây chết lớn nhất là ống cây ăn thịt ($x\approx2050$) cùng gai Lakitu ($x$ 1984--2272). Ở lần chạy trần tốc độ học $4\cdot10^{-4}$ (614 nghìn bước), vùng này gây chết 19/193 lượt tới; ở checkpoint nộp (trần $6\cdot10^{-4}$, 819 nghìn bước), 0/198. Khác hố cố định, gai Lakitu rơi ở vị trí khác nhau mỗi lượt, nên mỗi lần tới dạy mạng ít hơn. Ở checkpoint nộp, một nửa lượt thất bại (3/6) nằm ở vị trí rất sớm, $x\approx535$. Vị trí này gây chết 0--3 lượt trên 100 ở mọi checkpoint từ 0,2M bước: huấn luyện dài hơn xóa chướng ngại lớn nhưng không xóa mối nguy nhỏ, ổn định.
+
+\paragraph{Vì sao không học chuyển giao từ 1-1} Quan sát này từ một seed, hai lần chạy khác bốn tham số. Khởi tạo từ checkpoint 1-1 cho $x$ trung bình 2065 sau 100 nghìn bước, so với 876 khi học từ đầu. Tuy nhiên, mạng dừng ở 74--84/100 và quên khi học tuần tự (catastrophic forgetting) màn 1-1 (từ 19/20 xuống 0--2/20).
+
+\subsection{Màn 2-3}\label{sec:fail23}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\columnwidth]{figures/path23.pdf}
+\caption{\textbf{Đường tới checkpoint 2-3 nộp.} Mỗi bậc thêm một thay đổi vào bậc trên; số bên cạnh là $\Delta\Y{}$. Sáu bậc đầu dùng \code{simple} trên máy A. Bậc gạch chéo là bằng chứng yếu: chặng 2 chỉ hơn đối chứng $\gamma=0{,}9$ với $z\approx0{,}9$; bậc cuối là seed tốt nhất trong ba lần chạy \code{right\_only} trên máy B (chấm: từng lần chạy).}\label{fig:path23}
+\end{figure}
+
+\paragraph{Vì sao khó} Nút thắt là \emph{số lần Mario tới vùng khó}, không phải số bước. Với cấu hình 1-1, 2-3 chỉ đạt 0,665 ở 1,23M bước. Nhóm khớp xác suất chết $d_z$ theo lượt tới $V_z$: $d_z\propto V_z^{-\alpha_z}$ (số mũ suy giảm $\alpha_z$). Ở 1-1, $\alpha_z=1{,}24$--1,62 nên giảm nửa $d_z$ chỉ cần thêm 1,5--1,75 lần lượt tới. Tại đoạn cá bay và ba vùng cuối 2-3, $\alpha_z=0{,}66$--0,76 nên cần thêm 2,7 lần. Ngoại suy cho thấy nếu chỉ thêm bước thì cần khoảng 6M bước để đạt 0,9.
+
+\paragraph{Đã thử gì (Hình~\ref{fig:path23})}
+\begin{itemize}
+\item \emph{Lô dữ liệu nhỏ hơn, cập nhật thường xuyên hơn:} \Y{} chỉ tăng 0,04 dù tổng mức thay đổi chính sách tăng 2,07 lần, vì phần tăng thêm chủ yếu là nhiễu.
+\item \emph{\code{FailureRestart}:} Kỹ thuật này đổi phân phối trạng thái ban đầu (initial state distribution), tương tự Go-Explore~\cite{goexplore}, nhằm tăng lượt tới vùng khó. Cứ 16 bước Mario đứng trên nền, môi trường lưu trạng thái trình giả lập; khi Mario chết, bản lưu cũ hơn 6--48 bước thành điểm xuất phát mới với xác suất 0,5. Số lần tới ba vùng cuối tăng 1,35 lần, nâng \Y{} từ 0,705 lên 0,780, mức tăng lớn nhất trên Hình~\ref{fig:path23} mà không thêm bước. Kết quả khớp về hướng với $d_z\propto V_z^{-\alpha_z}$: với $\alpha_z=0{,}66$--0,76, tăng lượt tới 1,35 lần giảm xác suất chết mỗi vùng 18--20\%. Các điểm xuất phát nằm trên quỹ đạo từ đầu màn nên Mario cũng gặp khi đánh giá.
+\item \emph{Nâng $\gamma$ ở chặng 2:} Nhóm phát lại các lượt thất bại tới $K$ bước trước khi chết rồi chọn hành động tham lam. Với $K\le64$, 11/16 lượt chuyển thành chạm cờ, và hành động sai thường xảy ra khoảng 12 bước trước khi chết. Tăng $\gamma$ từ 0,9 lên 0,95 nâng trọng số hậu quả cách 12 bước ($\gamma^{12}$) từ 0,28 lên 0,54; nhóm nhân phần thưởng với $(1-\gamma')/(1-\gamma)=0{,}5$ để giữ thang hàm giá trị. Kết quả 0,875 so với đối chứng 0,845 ($z\approx0{,}9$, chỉ là dấu hiệu); nâng $\gamma$ sớm từ 1,23M chỉ đạt 0,84.
+\item \emph{Giảm hệ số entropy ở chặng 2:} Khi mạng đã có kỹ năng, hệ số entropy $-0{,}004$ chỉ giảm lỗi do lấy mẫu: \Y{} từ 0,875 lên 0,915.
+\end{itemize}
+
+\paragraph{Tập hành động} So sánh tập hành động (action set) \code{right\_only} và \code{simple} qua ba lần chạy mỗi nhánh (giữ nguyên tham số khác ở hai chặng) cho chênh lệch \emph{chưa có ý nghĩa thống kê}. \code{right\_only} (máy B) đạt \Y{} 0,955 / 0,945 / 0,895; \code{simple} đạt 0,915 (máy A), 0,95 và 0,81 (máy B; 0,81 là lần chạy lại seed 1), hiệu trung bình 0,04 ($t\approx0{,}9$). Với độ lệch khoảng 0,055--0,06, để chắc hiệu 0,04 cần khoảng 30 lần chạy mỗi nhánh. Nhóm nộp \code{right\_only} seed 1 vì checkpoint này đạt cao nhất trên 10 seed (195/200), không phải vì đã chứng minh tập này tốt hơn.
+
+\paragraph{Thêm bước có lợi ích giảm dần} Hình~\ref{fig:path23} cho thấy 40\% tổng mức tăng (0,115 trong 0,290) đến từ hai thay đổi ở cùng 1,23M bước, không thêm bước nào. Ngược lại, chỉ thêm bước cho lợi ích giảm khoảng 5,5 lần: kéo dài lịch từ 1,23M tới 1,84M cho $+0{,}090$ mỗi triệu bước, còn chặng 2 giữ $\gamma=0{,}9$ chỉ cho $+0{,}016$ mỗi triệu bước. Cùng 0,61M bước chặng 2, nâng $\gamma$ cộng giảm hệ số entropy cho $+0{,}080$, gấp 8 lần đối chứng.\par\paragraph{Checkpoint nộp thất bại ở đâu} Không lượt nào thất bại ở hố lên bệ cao ($x$ 2304--2592), vùng gây chết chính của các lần chạy \code{simple}. Ở một mạng \code{simple}, từ trạng thái tại $x=2447$, Mario rơi hố 40/40 lần kể cả với hành động tham lam: đó là lỗi do kỹ năng lấy đà. Ở checkpoint nộp, 9/14 lượt thất bại nằm ở nửa sau màn ($x>2700$). Trong đó, 5 lượt tập trung vào khoảng rộng 3 điểm ảnh ($x$ 2741--2744): điểm khó cục bộ mới, cần khảo sát tiếp.
+
+\subsection{Màn 1-3 đã bỏ}\label{sec:drop}
+Nhóm thử 1-3 cho hạng mục ngoài danh sách nhưng mạng đạt 0/100 ở mọi checkpoint. Tác tử không học được cú nhảy từ bệ thấp lên bệ cao. Với $\gamma=0{,}9$, lợi tức “nhảy rồi rơi” (2,83) cao hơn “nhảy đáp đúng” (2,72) vì đoạn rơi vẫn cộng $\Delta x$ trước khi chết.
+
+% =====================================================================
+\section{Mở rộng: một mạng cho tám màn}\label{sec:multi}
+
+\begin{table}[tb]
+\caption{\textbf{Một mạng, tám màn, 9.998.336 bước.} Mạng không nhận nhãn màn. Ô tô màu: hai màn sát ngưỡng nhất, nơi giao thức 20 lượt và \Y{} xếp hạng ngược nhau.}\label{tab:multi}
+\tabsf\setlength{\tabcolsep}{2.4pt}
+\begin{tabularx}{\columnwidth}{@{}l *{8}{>{\centering\arraybackslash}X}@{}}
+\toprule
+& 1-1 & 1-4 & 3-1 & 3-2 & 4-1 & 5-1 & 5-2 & 6-1\\
+\midrule
+Đề (/20) & 20 & 19 & \hw{16} & 20 & 20 & 17 & \hw{20} & 20\\
+10 seed (/200) & 198 & 194 & 170 & 193 & 196 & 179 & 177 & 198\\
+\Y{} & 0,99 & 0,97 & \hw{0,87} & 0,96 & 0,98 & 0,91 & \hw{0,84} & 0,99\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Cách làm} Một mạng Nature-CNN học nhiều màn cùng lúc. Sau 2M bước đầu, thuật toán chia số bước màn $i$ tỉ lệ với $\max(0,\ 0{,}9-f_i)$ ($f_i$ là tỉ lệ chạm cờ huấn luyện) để ưu tiên màn xa ngưỡng. Lần chạy đầu chia theo $1-f_i$ chỉ đạt 6/8 vì dồn bước vào 2-1 vốn ít tiến bộ. Mạng 8/8 nối từ checkpoint 4M của lần chạy đầu, thay 2-1 bằng 1-4 và học tiếp 6,0M bước.
+
+\paragraph{Kết quả} Cả tám màn đạt ngưỡng 0,8 theo cả ba cách đánh giá (Bảng~\ref{tab:multi}). Học chung không giảm hiệu năng ở hai màn trùng Bảng~\ref{tab:main}: \Y{} của 1-1 là 0,985 và 4-1 là 0,98, bằng mạng chuyên một màn. Trộn các màn trong cùng một lần cập nhật cũng không gây quên: một mạng học 1-1 và 4-1 cùng lúc đạt 99/100 ở cả hai màn sau 2,9M bước. Bảng~\ref{tab:multi} còn cho thấy nhiễu của giao thức 20 lượt: 5-2 có \Y{} thấp nhất (0,84) nhưng đạt 20/20, còn 3-1 có \Y{} cao hơn (0,87) nhưng chỉ đạt 16/20. Trên 24 màn còn lại (gồm 2-1, chỉ học trong 4M bước đầu), tác tử chạm cờ 0/480 lượt. Mạng ghi nhớ từng màn, chưa tổng quát hóa (generalization) sang màn mới, khớp~\cite{cobbe}.
+
+% =====================================================================
+\section{Giới hạn và kết luận}\label{sec:concl}
+
+\paragraph{Giới hạn} (1) Màn 4-1, mọi lần chạy 2-3 trừ so sánh tập hành động và mọi lần chạy nhiều màn chỉ có một seed. (2) Checkpoint nộp 1-1 là seed cao nhất trong ba (\Y{} 0,940 / 0,985 / 0,880; trung bình 0,935), và 2-3 cũng vậy (trung bình 0,93). Trung bình cho ước lượng ít thiên lệch hơn. (3) Cùng seed nhưng khác GPU không tái lập cùng lần chạy: chạy lại chặng 1 của 2-3 cho \Y{} 0,75 so với 0,835. Do đó, chênh lệch cỡ 0,05 giữa hai lần chạy một seed chưa đủ kết luận~\cite{henderson,agarwal}. (4) Ở mạng tám màn, 3-1 và 5-2 có tỉ lệ thật khoảng 0,86, nên xác suất một lần đánh giá 20 lượt dưới 16/20 là 14\%.
+
+\paragraph{Kết luận} Ba nguyên lý giải thích phần lớn kết quả. \emph{Thứ nhất}, khớp chính sách với giao thức đánh giá: vì kết quả xấp xỉ $p^K$, giảm hệ số entropy cuối lần chạy tăng tỉ lệ chạm cờ ít tốn kém nhất. \emph{Thứ hai}, chọn chân trời theo màn: $\gamma$ lớn vượt được tường 2-1 nhưng bất lợi cho 1-1. \emph{Thứ ba}, khi vùng gây chết rải rác ($\alpha<1$, 2-3), đưa dữ liệu tới vùng khó (\code{FailureRestart}) hiệu quả hơn thêm bước. Khi có vùng chặn chính (1-1, 4-1), đường học tạo bước tăng vọt ngay khi vùng đó không còn gây chết.
+
+% =====================================================================
+\section{Phân công}\label{sec:team}
+
+[Nhóm điền: họ tên và đóng góp của từng thành viên.]
+
+\paragraph{Sử dụng công cụ AI} [Nhóm điền.]
+
+{\scriptsize
+\begin{thebibliography}{9}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{ppo} J. Schulman và cộng sự. Proximal policy optimization algorithms. arXiv:1707.06347, 2017.
+\bibitem{gae} J. Schulman và cộng sự. High-dimensional continuous control using generalized advantage estimation. ICLR, 2016.
+\bibitem{dqn} V. Mnih và cộng sự. Human-level control through deep reinforcement learning. Nature 518, 2015.
+\bibitem{goexplore} A. Ecoffet và cộng sự. First return, then explore. Nature 590, 2021.
+\bibitem{cobbe} K. Cobbe và cộng sự. Quantifying generalization in reinforcement learning. ICML, 2019.
+\bibitem{henderson} P. Henderson và cộng sự. Deep reinforcement learning that matters. AAAI, 2018.
+\bibitem{agarwal} R. Agarwal và cộng sự. Deep reinforcement learning at the edge of the statistical precipice. NeurIPS, 2021.
+\end{thebibliography}}
+
+\end{document}
