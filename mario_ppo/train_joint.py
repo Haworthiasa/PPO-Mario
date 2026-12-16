@@ -197,6 +197,12 @@ class LevelSwitchEnv(gym.Env):
         obs, reward, terminated, truncated, info = self._current().step(action)
         return obs, reward, terminated, truncated, dict(info, level_index=self._index)
 
+    def prepare_restart_chains(self):
+        return sum(env.get_wrapper_attr("prepare_restart_chains")() for env in self._envs.values())
+
+    def restart_pool_size(self):
+        return sum(env.get_wrapper_attr("restart_pool_size")() for env in self._envs.values())
+
     def close(self):
         for env in self._envs.values():
             env.close()
@@ -390,8 +396,6 @@ def train(cfg):
     # mẹo env.failure_restart (wrappers.FailureRestart): lượt bắt đầu lại không tính vào tỉ lệ chạm cờ. Mọi lượt
     # (cả hai loại, và cả khi không bật mẹo) ghi vào episodes.csv để đếm số lần tới từng vùng của từng màn
     restart_on = bool(env_cfg.get("failure_restart"))
-    if restart_on and alloc is not None:
-        raise ValueError("env.failure_restart chưa hỗ trợ cùng allocation")
     episodes_log = _CSV(run / "episodes.csv")
     envs = _make_vec_env(env_cfg, env_levels, cfg.seed, switch_levels=levels if alloc is not None else None)
     playing = np.array([levels.index(level) for level in env_levels])  # chỉ số màn mỗi môi trường đang chơi

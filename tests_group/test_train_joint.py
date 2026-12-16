@@ -416,3 +416,17 @@ def test_ent_control_feedback_and_validates(tmp_path):
         ent_controlled_beta(float(rows[1]["entropy"]), 0.153, 0.08, -0.005, 0.002), abs=1e-4)
     assert float(rows[3]["ent_coef"]) == pytest.approx(
         ent_controlled_beta(float(rows[2]["entropy"]), 0.153, 0.08, -0.005, 0.002), abs=1e-4)
+
+
+def test_failure_restart_works_with_allocation(tmp_path):
+    """failure_restart chạy cùng allocation trên LevelSwitchEnv: ghi đủ allocation.csv và các cột restart."""
+    from mario_ppo.train_joint import train as train_joint
+    fr = {"prob": 0.5, "pool": 2, "max_uses": 2, "backup_every": 4, "min_age": 1, "max_age": 16, "min_time": 100, "spares": 1}
+    alloc = {"floor": 0.2, "cap": 0.8, "min_episodes": 1, "target": 0.95}
+    run = train_joint(_tiny_cfg(tmp_path, "fr-alloc", levels=["1-1", "4-1"], device="cpu",
+                                env={"failure_restart": fr}, allocation=alloc))
+    rows = _rows(run)
+    assert int(rows[-1]["global_step"]) == 256
+    assert "restart_points" in rows[0] and "restart_step_share" in rows[0]
+    arows = _rows(run, "allocation.csv")
+    assert len(arows) == 4 and all("share_1-1" in r and "share_4-1" in r for r in arows)
