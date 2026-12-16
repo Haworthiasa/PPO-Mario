@@ -394,3 +394,25 @@ def test_ent_schedule_run_logs_the_scheduled_coefficient(tmp_path):
     with pytest.raises(ValueError):  # ent_schedule cần lr_control
         train_joint(_tiny_cfg(tmp_path, "sched-no-ctl", levels=["1-1"], device="cpu",
                               algo={"ent_coef": 0.01, "ent_coef_final": None, "ent_schedule": sched}))
+
+
+def test_ent_control_feedback_and_validates(tmp_path):
+    """Target-H feedback controller: trước start_step dùng lịch cũ, từ start_step dùng beta = clip(kp*(H*-H))."""
+    from mario_ppo.train_joint import ent_controlled_beta, train as train_joint
+    assert ent_controlled_beta(0.253, 0.153, 0.08, -0.005, 0.002) == pytest.approx(-0.005)
+    assert ent_controlled_beta(0.178, 0.153, 0.08, -0.005, 0.002) == pytest.approx(-0.002)
+    assert ent_controlled_beta(0.153, 0.153, 0.08, -0.005, 0.002) == pytest.approx(0.0)
+    assert ent_controlled_beta(0.100, 0.153, 0.08, -0.005, 0.002) == pytest.approx(0.002)
+    ctl = {"kl_target": 0.02, "factor": 1.5, "lr_max": 4e-4, "lr_min": 1e-5}
+    sched = [[0, 0.01], [128, 0.001]]
+    ectl = {"start_step": 128, "target": 0.153, "kp": 0.08, "beta_min": -0.005, "beta_max": 0.002}
+    algo = {"lr_control": ctl, "ent_coef": 0.01, "ent_coef_final": None, "ent_schedule": sched, "ent_control": ectl}
+    run = train_joint(_tiny_cfg(tmp_path, "entctl", levels=["1-1"], device="cpu", algo=algo))
+    rows = _rows(run)
+    # 2 lần đầu (step 0, 64) dùng ent_schedule; 2 lần sau (step 128, 192) dùng Target-H
+    assert float(rows[0]["ent_coef"]) == pytest.approx(0.01, rel=1e-5)
+    assert float(rows[1]["ent_coef"]) == pytest.approx(0.0055, rel=1e-5)
+    assert float(rows[2]["ent_coef"]) == pytest.approx(
+        ent_controlled_beta(float(rows[1]["entropy"]), 0.153, 0.08, -0.005, 0.002), abs=1e-4)
+    assert float(rows[3]["ent_coef"]) == pytest.approx(
+        ent_controlled_beta(float(rows[2]["entropy"]), 0.153, 0.08, -0.005, 0.002), abs=1e-4)

@@ -244,6 +244,11 @@ def ent_at(points, step):
     return points[-1][1]
 
 
+def ent_controlled_beta(entropy, target, kp, beta_min, beta_max):
+    """Hệ số entropy phản hồi Target-H: đẩy âm khi H > target, tự tắt về 0 hoặc dương nhẹ khi H <= target."""
+    return float(np.clip(kp * (target - entropy), beta_min, beta_max))
+
+
 def level_gae_params(levels, algo):
     """(γ, λ, hệ số thưởng) của từng màn theo `algo.per_level` (mục 7 ở đầu tệp), mỗi thứ một mảng theo thứ tự `levels`.
 
@@ -361,10 +366,18 @@ def train(cfg):
         lr_next = opt.param_groups[0]["lr"]  # a.lr, hoặc tốc độ học đã lưu trong optimizer khi nối tiếp
         # Cấu hình cho ppo_update: hệ số entropy cố định ở giá trị tính từ bộ đếm bước (xem mục 6).
         upd_base = {k: v for k, v in OmegaConf.to_container(a, resolve=True).items()
-                    if k not in ("ent_coef_final", "lr_control", "per_level", "ent_schedule")}
+                    if k not in ("ent_coef_final", "lr_control", "per_level", "ent_schedule", "ent_control")}
     ent_points = ent_schedule_points(a)  # lịch entropy nhiều đoạn (mục 8 ở đầu tệp); None = lịch cũ
     if ent_points is not None and lr_ctl is None:
         raise ValueError("algo.ent_schedule cần algo.lr_control (hệ số entropy tính theo bộ đếm bước)")
+    ent_ctl = a.get("ent_control")  # điều khiển phản hồi Target-H từ mốc start_step; None = tắt
+    if ent_ctl is not None:
+        if lr_ctl is None:
+            raise ValueError("algo.ent_control cần algo.lr_control")
+        if not (int(ent_ctl.get("start_step", 0)) >= 0 and float(ent_ctl.target) > 0 and float(ent_ctl.kp) > 0
+                and float(ent_ctl.beta_min) <= float(ent_ctl.beta_max)):
+            raise ValueError(f"algo.ent_control không hợp lệ: {ent_ctl}")
+    last_entropy = None
     # γ, λ riêng từng màn (mục 7 ở đầu tệp); không có per_level thì đi đúng nhánh compute_gae cũ
     per_level_on = bool(a.get("per_level"))
     lvl_gamma, lvl_lam, lvl_scale = (torch.as_tensor(x, dtype=torch.float32) for x in level_gae_params(levels, a))
@@ -422,7 +435,10 @@ def train(cfg):
                 cap = cap_final + linear_schedule(lr_ctl.lr_max - cap_final, global_step, a.total_steps) \
                     if a.anneal_lr else lr_ctl.lr_max
                 lr = min(cap, lr_next)
-                if ent_points is not None:
+                if ent_ctl is not None and global_step >= int(ent_ctl.get("start_step", 0)) and last_entropy is not None:
+                    ent_now = ent_controlled_beta(last_entropy, float(ent_ctl.target), float(ent_ctl.kp),
+                                                  float(ent_ctl.beta_min), float(ent_ctl.beta_max))
+                elif ent_points is not None:
                     ent_now = ent_at(ent_points, global_step)
                 else:
                     ent_now = a.ent_coef if a.get("ent_coef_final") is None else \
@@ -501,6 +517,7 @@ def train(cfg):
             else:
                 stats = ppo_update(model, opt, batch, OmegaConf.create(dict(upd_base, ent_coef=ent_now)))
                 stats["ent_coef"] = ent_now
+                last_entropy = float(stats["entropy"])
                 lr_next = kl_controlled_lr(lr, stats["approx_kl"], lr_ctl.kl_target, lr_ctl.factor, lr_ctl.lr_min)
             if restart_on:
                 envs.call_wait() if hasattr(envs, "call_async") else envs.call("prepare_restart_chains")
