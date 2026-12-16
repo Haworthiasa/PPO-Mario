@@ -87,6 +87,54 @@ Hình vẽ bằng `python experiments/level_curves.py 2-3`. Cả hai lượt đ�
 
 Giới hạn: mỗi lượt chỉ một seed. Hai lượt chỉ khác một dòng cấu hình, nhưng dòng đó kéo dài cả lịch tốc độ học lẫn lịch entropy, nên chưa tách được phần của số bước và phần của hai lịch. Các nhận xét trên là quan sát, chưa phải kết luận về nguyên nhân.
 
+### Mạng nộp từ 06/12/2026: đường cong học
+
+Mỗi hình dưới đây là một đại lượng của mạng nộp (`right_only` seed 1: `runs/2-3/tuning/ro-batch2048-restart-1.84m-seed1` rồi `runs/2-3/tuning/ro-cont-gamma95sharp-2.46m-seed1`), theo số bước tác tử; vạch chấm dọc là mốc chuyển chặng 1.843.200. Các hình 2-3 của đợt này vẽ bằng `python experiments/report_2_3_figures.py`.
+
+![Lợi tức của lượt, mạng nộp 2-3](figures/2-3-curve-return.png)
+
+Lợi tức tăng nhanh từ 27 lên 83 ở 0,5M bước, rồi chậm dần: 104 ở 1M, 115 ở cuối chặng 1. Lợi tức của chặng 2 đã nhân 2 vì chặng 2 nhân thưởng với 0,5. Ngay sau khi chuyển chặng, lợi tức tụt xuống 71 ở 1,96M rồi hồi lại và kết thúc ở 116.
+
+![Vị trí x cuối lượt, mạng nộp 2-3](figures/2-3-curve-x.png)
+
+x cuối lượt đi từ khoảng 900 lên 2.600 ở 0,5M, 3.190 ở 1M và 3.490 ở cuối chặng 1, sát cờ (x = 3593). Cú tụt sau khi chuyển chặng đưa x trung bình về 2.220 ở 1,96M, tức nhiều lượt lại chết giữa màn; cuối lượt là 3.560.
+
+![Tỉ lệ chạm cờ lúc học, mạng nộp 2-3](figures/2-3-curve-flag.png)
+
+Tỉ lệ chạm cờ lúc học vượt 80% lần đầu ở 1,23M bước, đạt 0,92 ở cuối chặng 1 và 0,95 ở cuối lượt (cao nhất 0,97). Sau khi chuyển chặng, số này tụt từ 0,94 xuống 0,39 ở 1,96M và hồi lại từ khoảng 2,07M. Số chấm bằng `evaluate.py` khớp với số lúc học: 182/200 sau chặng 1, 191/200 ở cuối.
+
+![Entropy của chính sách, mạng nộp 2-3](figures/2-3-curve-entropy.png)
+
+Entropy giảm từ 1,61 (ln 5, chính sách đều trên 5 hành động của `right_only`) xuống 0,54 ở 0,5M, 0,34 ở 1M và 0,20 ở cuối chặng 1. Chặng 2 dùng hệ số entropy −0,004 nên chính sách sắc thêm, xuống 0,16. Mức này không so thẳng được với các lượt `simple` (7 hành động, tối đa ln 7 = 1,95).
+
+![approxKL mỗi lần cập nhật, mạng nộp 2-3](figures/2-3-curve-kl.png)
+
+Luật tốc độ học giữ approxKL quanh 0,02 suốt phần lớn mỗi chặng. KL tụt dần về 0 ở cuối chặng 1 (từ khoảng 1,6M) và cuối chặng 2 vì trần tốc độ học giảm tuyến tính về 0 theo `total_steps` của chặng đó; khi sang chặng 2, trần mở lại 2e-4 nên KL nhảy lên 0,02 ngay.
+
+![Tỉ lệ cắt, mạng nộp 2-3](figures/2-3-curve-clipfrac.png)
+
+Tỉ lệ cắt cao nhất 0,35 ở khoảng 0,08M bước, khi chính sách đổi nhanh, rồi giảm dần còn 0,21 ở 0,5M và 0,13–0,15 ở 1–1,5M. Nó về gần 0 ở cuối mỗi chặng cùng với tốc độ học, lên lại khoảng 0,12 đầu chặng 2 và kết thúc ở 0,03.
+
+### Thí nghiệm so sánh 05–06/12: tỉ lệ chạm cờ lúc học
+
+Mỗi hình là một hướng thí nghiệm. Số sau tên lượt là tỉ lệ chạm cờ khi chấm 200 lượt (seed 7 + 11) ở 2,46M bước. Ở ba hình sau hình đầu, nền xám nhạt là 3 lượt của cấu hình nộp 05/12 để so.
+
+![Cấu hình nộp 05/12: tỉ lệ chạm cờ lúc học của 3 lượt](figures/2-3-training-base.png)
+
+Ba lượt cùng cấu hình nhưng đường đi khác nhau rõ. Seed 1 chạy lại trên máy mới sụt từ 0,72 xuống 0,19 ngay sau khi chuyển chặng (1,89M) và chỉ hồi lại từ 2,18M; lượt này cũng có số chấm cuối thấp nhất (0,81). Lượt gốc gần như không sụt (0,73 → 0,72), seed 2 sụt ít (0,88 → 0,77).
+
+![Đổi hành động right_only: tỉ lệ chạm cờ lúc học của 3 seed](figures/2-3-training-ro.png)
+
+Ba seed `right_only` lên nhanh hơn nền xám suốt chặng 1. Seed 1 sụt mạnh sau khi chuyển chặng (0,94 → 0,39), seed 2 và 3 sụt ít (0,89 → 0,75; 0,84 → 0,73). Cả ba kết thúc ở 0,93–0,95 lúc học.
+
+![Đổi kiến trúc IMPALA-CNN: tỉ lệ chạm cờ lúc học của 2 seed](figures/2-3-training-impala.png)
+
+Hai seed IMPALA đi sát nhau (lệch dưới 0,05 ở mọi đoạn 307.200 bước) và gần như không sụt khi chuyển chặng (0,88 → 0,84). Chặng 1 lên chậm hơn `right_only` trong nửa đầu, tới 1,84M thì gần ngang (0,88 so với 0,84–0,94).
+
+![Một chặng: tỉ lệ chạm cờ lúc học của 2 seed](figures/2-3-training-onestage.png)
+
+Không có mốc chuyển chặng, nhưng seed 2 vẫn sụt từ khoảng 0,8 xuống 0,45 quanh 2,07M, nên cú sụt ở các hình trên không chỉ do chuyển chặng. Cả hai seed kết thúc quanh 0,85 lúc học.
+
 ## 4. Số chấm theo checkpoint
 
 ### Lượt 1,2 triệu bước (`runs/2-3/from-scratch`)
@@ -308,6 +356,20 @@ Nối từ checkpoint cuối của lượt B thêm 307.200 bước (tổng 2.764
 - **Quyết định.** 2-3 thuộc nhóm chi phí trung bình (khoảng 2M, đã có cấu hình một màn tốt) Với trần 10M bước của nhóm (`docs/more-levels.md`, Mục 6, sửa 30/11/2026), lượt tiếp tách nhánh từ bước 2.002.944 của lượt 8 màn và chỉ còn khoảng 8M bước, vừa đủ cho 7 màn cũ và 1-4. 2-3 không nằm trong phương án khuyên chạy.
 - Tệp ở `runs/more-levels/probe1-gamma97/eval/100-seed7_011503616_2-3.json` và `100-seed11_011503616_2-3.json`.
 
+### Thí nghiệm so sánh 05–06/12: số chấm và 10 seed chấm
+
+![Số chấm sau chặng 1 của các lượt trong thí nghiệm so sánh](figures/2-3-eval-stage1.png)
+
+Mỗi chấm là 200 lượt (seed 7 + 11), vạch ngang là khoảng tin cậy 95% (Wilson), rộng khoảng ±3–6 điểm phần trăm. Sau chặng 1, cấu hình nộp dao động 0,75–0,88, `right_only` 0,805–0,91, IMPALA 0,88–0,91. Lượt một chặng không có điểm này. Chênh lệch giữa các lượt đã lớn ngay sau chặng 1.
+
+![Số chấm của mạng cuối trong thí nghiệm so sánh](figures/2-3-eval-final.png)
+
+Ở cuối: cấu hình nộp 0,81–0,95; `right_only` 0,895–0,955; IMPALA 0,91–0,96; một chặng 0,85–0,93. Mọi lượt đều trên ngưỡng 0,8. Mạng nộp (`right_only` seed 1, 191/200) không tách được khỏi seed 2 của cấu hình nộp (190/200) hay IMPALA seed 1 (192/200) chỉ bằng lần chấm 200 lượt này.
+
+![Lệnh chấm của đề với 10 seed chấm cho các mạng ứng viên](figures/2-3-ten-seeds.png)
+
+Mỗi ô là đúng lệnh chấm của đề (`evaluate.py`, 20 lượt) với một seed chấm; cột 2026 là seed giảng viên dùng. Mạng nộp `right_only` seed 1 được 195/200 và không seed nào dưới 18/20, cao nhất trong năm mạng; IMPALA seed 1 có một lần 15/20 (seed 3), dưới ngưỡng 16/20. Gộp 380 lượt khác nhau (seed 7 + 11 và 10 seed): `right_only` seed 1 366/380 (0,963), seed 2 cấu hình nộp 361/380 (0,950), IMPALA seed 1 357/380 (0,939), lượt B 348/380 (0,916). Chi tiết ở `docs/optimize-1-1.md`, Mục 32.4.
+
 ## 5. Mario hỏng ở đâu
 
 ### Các lượt ở checkpoint cuối, theo vùng (chết / số lượt tới được)
@@ -377,6 +439,15 @@ Các cột trừ cột đầu đều gộp 200 lượt seed 7 + 11.
 - Trong 20 lượt seed 2026: 10 lượt rơi hố, 1 lượt chạm địch, 9 lượt chạm cờ (`eval/death-causes-001200128/look.txt`).
 - Từ 1,2 lên 2,8 triệu bước, ba đoạn sau gần hết chết; đoạn x 1950–2030 giảm ít nhất.
 
+### Thí nghiệm so sánh 05–06/12: chỗ hỏng của các mạng cuối
+
+![Bản đồ 2-3 và số lượt hỏng theo vùng x của các mạng cuối](figures/2-3-deaths-compare.png)
+
+- Mỗi hàng là một mạng ở 2.457.600 bước, 200 lượt chấm (seed 7 + 11); số trong ô là số lượt chết hoặc hết giờ trong khoảng 128 điểm ảnh, chỉ ghi khi từ 2 trở lên.
+- **Hai chỗ hỏng chung là đoạn cá (x 1664–2080) và hố lên bục cao (x 2304–2592).** Lượt yếu nhất (seed 1 chạy lại, 162/200) chết 18 lần ở đoạn cá; `right_only` seed 3 và một chặng seed 2 chết 12 lần ở hố.
+- **Mạng nộp chỉ hỏng 9/200 và không lượt nào ở hố:** 1 lượt ở x 1336, 1 ở x 1979 (đoạn cá), 4 ở x 2741–2744, 2 ở x 3192–3239 và 1 ở x 3586, sát cờ.
+- Hố lên bục cao là chỗ dao động nhiều nhất giữa các lượt: từ 0 (`right_only` seed 1, IMPALA seed 1) tới 12 lượt cùng cấu hình.
+
 ## 6. Mạng không học 2-3 thì chơi 2-3 thế nào
 
 | Mạng | Chạm cờ ở 2-3 (20 lượt, seed 2026) | x trung bình | x xa nhất |
@@ -433,3 +504,4 @@ Các hướng mở rộng chung cho mọi màn ở `docs/extension-directions.md
 | 05/12/2026 | Thêm lượt S-B `runs/2-3/tuning/cont-sharp4-lr-fromB-2.76m-seed1` (làm sắc tiếp từ lượt B, 2.764.800 bước, Y 0,91; chọn cao nhất 28/31, T 0,75 được 180/200; mất kỹ năng, dừng): đầu báo cáo, Mục 1, 2, 4. |
 | 05/12/2026 | **Thay bản nộp 2-3 bằng lượt B** (Dũng duyệt): `submission/2-3.pt` = `runs/2-3/tuning/cont-gamma95sharp-2.46m-seed1/checkpoints/step_002457600.pt`; lệnh chấm của đề 18/20; cấu hình `configs/group-2-3-fast-sharp-cont.yaml`: đầu báo cáo, Mục 1. |
 | 06/12/2026 | Chạy lại 2-3 trên máy mới (WSL, RTX 5060 Ti): cấu hình nộp cho 0,81–0,95 tùy lượt; so sánh `right_only` (3 seed), IMPALA-CNN (2 seed), một chặng (2 seed) và chặng 2 dài hơn (`docs/optimize-1-1.md`, Mục 32). **Thay bản nộp 2-3 bằng `right_only` seed 1** (Dũng duyệt): `submission/2-3.pt` = `runs/2-3/tuning/ro-cont-gamma95sharp-2.46m-seed1/checkpoints/step_002457600.pt`; lệnh chấm của đề 18/20, 10 seed chấm 195/200: đầu báo cáo, Mục 1. |
+| 06/12/2026 | Thêm các hình của đợt chạy lại và thí nghiệm so sánh, mỗi hình một đại lượng hoặc một hướng (`experiments/report_2_3_figures.py`): sáu hình đường cong học của mạng nộp và bốn hình tỉ lệ chạm cờ lúc học theo hướng (Mục 3), số chấm sau chặng 1, số chấm cuối và 10 seed chấm (Mục 4), chỗ hỏng theo vùng (Mục 5). |
