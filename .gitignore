@@ -17,6 +17,8 @@ runs/**/*.log
 *.mp4
 # Ngoại lệ: hai video chấm của bản nộp (mỗi tệp khoảng 0,2 MB), README trỏ tới chúng.
 !submission/*.mp4
+# Ngoại lệ: video chấm 8 màn của mạng 8/8 (mỗi tệp 0,1–0,3 MB), README trỏ tới chúng.
+!docs/8-levels/*.mp4
 *.bak
 
 # Bản mã cũ trước khi chuyển sang kho mã của thầy
