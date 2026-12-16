@@ -201,10 +201,10 @@ Các video do `evaluate.py` nguyên bản ghi khi chạy lệnh chấm của đ�
 | ![Mạng 8 màn vượt 5-1](docs/8-levels/5-1.gif) | ![Mạng 8 màn vượt 5-2](docs/8-levels/5-2.gif) | ![Mạng 8 màn vượt 6-1](docs/8-levels/6-1.gif) | ![Mạng 8 màn vượt 1-4](docs/8-levels/1-4.gif) |
 | [Video](docs/8-levels/5-1.mp4) · [JSON](docs/8-levels/ket-qua-5-1.json) | [Video](docs/8-levels/5-2.mp4) · [JSON](docs/8-levels/ket-qua-5-2.json) | [Video](docs/8-levels/6-1.mp4) · [JSON](docs/8-levels/ket-qua-6-1.json) | [Video](docs/8-levels/1-4.mp4) · [JSON](docs/8-levels/ket-qua-1-4.json) |
 
-Lệnh tạo lại cho một màn (checkpoint nằm ở `runs/more-levels/eight-from-old-4m/checkpoints/`, không có trên GitHub vì nặng):
+Checkpoint của mạng 8/8 có trong kho tại [docs/8-levels/8-levels.pt](docs/8-levels/8-levels.pt) (bản sao nguyên vẹn của `runs/more-levels/eight-from-old-4m/checkpoints/step_009998336.pt`, 9.998.336 bước). Lệnh tạo lại cho một màn:
 
 ```bash
-python -m mario_ppo.evaluate --ckpt runs/more-levels/eight-from-old-4m/checkpoints/step_009998336.pt \
+python -m mario_ppo.evaluate --ckpt docs/8-levels/8-levels.pt \
     --level 3-1 --episodes 20 --seed 2026 --out docs/8-levels/ket-qua-3-1.json --video docs/8-levels/3-1.mp4
 python experiments/video_to_gif.py docs/8-levels/3-1.mp4 docs/8-levels/3-1.gif
 ```

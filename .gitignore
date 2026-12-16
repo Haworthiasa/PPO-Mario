@@ -19,6 +19,8 @@ runs/**/*.log
 !submission/*.mp4
 # Ngoại lệ: video chấm 8 màn của mạng 8/8 (mỗi tệp 0,1–0,3 MB), README trỏ tới chúng.
 !docs/8-levels/*.mp4
+# Ngoại lệ: checkpoint của mạng 8/8 (khoảng 20 MB), để clone về là chấm lại được 8 màn.
+!docs/8-levels/*.pt
 *.bak
 
 # Bản mã cũ trước khi chuyển sang kho mã của thầy
