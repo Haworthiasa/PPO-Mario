@@ -208,6 +208,15 @@ Mọi khác biệt khác, đặc biệt toàn bộ đợt tinh chỉnh 2-3, đ�
   - **Tắt `target_kl`:** −14,7, tức 1,2 SE, "dấu hiệu" (dự đoán ghi trước là "không phân biệt được", trượt nhãn). Trên 3 seed mới hiệu bằng 0 (dải ±36). Nhãn "khác thật" của Thí nghiệm 4 bị rút lại, nhưng chưa loại được hại dưới khoảng 25 cờ.
   - **1 khung:** +1,0, không phân biệt được. Cơ chế giống ở 1-1: KL thấp hơn, gần như không bị dừng sớm.
   - **Luật dừng ở 410k:** trên 12 lượt mới, dừng 4 lượt, trong đó 1 lượt tốt (188), và không có lượt hỏng nào để bắt.
+- **Phân tích thêm không tốn máy** (sau Thí nghiệm 5, khám phá, chưa chốt trước; chi tiết ở cuối 08):
+  - ở 4-1 với 614k bước, thời điểm cất cánh t0.5 giải thích khoảng 60% phương sai của Y (Spearman −0,73); ba lượt dưới 150 cất cánh muộn nhất và vẫn đang lên dốc lúc hết ngân sách. Đuôi hỏng có lẽ phần lớn do ngân sách;
+  - nhiễu chấm chỉ chiếm khoảng 5% phương sai Y ở 4-1 (25% ở 1-1): muốn bớt nhiễu thì thêm seed, không thêm lượt chấm;
+  - không thấy may rủi chung theo số seed giữa các nhánh (ICC khoảng 0), nên ghép cặp theo seed không giúp;
+  - các mạng một màn 614k hỏng chủ yếu do lấy mẫu, không khóa theo NOOP như mạng 8 màn IMPALA ở 1-4.
+- **Phân tích mở rộng lần 2** (khám phá, chưa chốt trước; chi tiết ở cuối 08, mục 7–10):
+  - 4-1: vùng ống x ≈ 2050 cộng gai Lakitu khó nhất ở mọi mốc (tỉ lệ chết có điều kiện 36% → 18% → 6%). Lượt đuôi kém ở cả bốn vùng giữa màn, không kẹt ở một chướng ngại;
+  - 2-3: thời điểm cất cánh không dự đoán Y cuối (Spearman +0,01 theo 22 lượt gốc). Mọi lượt cất cánh ở 15–39% ngân sách, so với khoảng 70% ở 4-1 614k;
+  - mạng IMPALA 8 màn (không phải mạng nộp): 1-4 sụp từ 20/20 xuống 4/20 lượt chạm cờ trong khoảng 50–70k bước quanh 5,4M. `lr_control` nâng tốc độ học ×1,5 khoảng 60k bước trước đó; 5-2 tăng bền cùng lúc hoặc ngay sau, không lên trước. Chưa tách được nguyên nhân. Kiểu chết "187 bước" ở x ≈ 2230 hiện ra cùng cú sụp và cũng là kiểu hỏng khi chấm checkpoint cuối.
 
 ## 10. Đính chính tài liệu cũ
 
@@ -253,9 +262,11 @@ Mọi lượt huấn luyện mới đều cần bạn duyệt. Chi phí tính th
 | 4 | Sửa `episode_probs` (tính cả lượt bắt đầu lại) và thêm cột `noop` vào `episodes.csv` | Khoảng 10 dòng mã, 0 bước | Màn khó nhận đủ phần bước; bắt sớm được kiểu hỏng theo pha |
 | 5 | ~~Thêm seed 4–6 cho đối chứng và `kloff` ở 4-1~~ | Đã làm 17/12 (08, Thí nghiệm 5) | Chưa dứt điểm như mong: −15, dấu hiệu (khoảng 95% −40 tới +11). Muốn dải hẹp tới ±15 cần khoảng 17 seed mỗi nhánh; không đáng làm chỉ cho câu này |
 | 6 | ~~Xếp 1 khung so với 4 khung ở 4-1~~ | Đã làm 17/12 (08, Thí nghiệm 5), 6 seed mỗi nhánh | +1, không phân biệt được (dải ±25). Đổi `frame_stack` cho bản nộp vẫn phải hỏi giảng viên |
-| 7 | Lấy mẫu NOOP theo tỉ lệ hỏng (học theo chương trình trên điểm xuất phát) ở 1-4 | Khoảng 40 dòng và 4 × 1M bước (khoảng 1–2 giờ) | Nhắm thẳng kiểu hỏng của 1-4 |
-| 8 | Lượt 8 màn có kiểm soát: cấu hình `impala-opt` nhưng `model.arch: nature` | 10M bước, khoảng 5 giờ | Tách phần IMPALA khỏi phần còn lại của gói |
-| 9 | Bỏ điểm bắt đầu lại "chắc chết" (giữ khi tỉ lệ thành công nằm trong [0,1; 0,9]) | Khoảng 20 dòng; kiểm bằng nhánh từ checkpoint 5M | Thu hồi khoảng 1.400–1.700 lần bắt đầu lại phí ở Bowser |
+| 7 | Lấy mẫu NOOP theo tỉ lệ hỏng (học theo chương trình trên điểm xuất phát) ở 1-4 | Khoảng 40 dòng và 4 × 1M bước (khoảng 1–2 giờ) | Nhắm thẳng kiểu hỏng của 1-4. **Cập nhật 17/12 (08, mục 9–10):** mạng một màn không khóa pha, nên phải rẽ nhánh từ checkpoint IMPALA; khóa pha hiện ra cùng cú sụp ở 5,4M |
+| 8 | Lượt 8 màn có kiểm soát: cấu hình `impala-opt` nhưng `model.arch: nature` | 10M bước, khoảng 5 giờ | Tách phần IMPALA khỏi phần còn lại của gói. **Cập nhật 17/12:** một lượt 8 màn có thể mất cả một màn đột ngột (08, mục 9), nên 1 seed không tách được kiến trúc khỏi may rủi |
+| 9 | Bỏ điểm bắt đầu lại "chắc chết" (giữ khi tỉ lệ thành công nằm trong [0,1; 0,9]) | Khoảng 20 dòng; kiểm bằng nhánh từ checkpoint 5M | Thu hồi khoảng 1.400–1.700 lần bắt đầu lại phí ở Bowser. **Cập nhật 17/12:** 1.477 lượt đó chỉ tốn 14.739 bước (0,5%) và là hậu quả của cú sụp; hạ ưu tiên |
+| 10 | **Đã bỏ (17/12, Dũng quyết định; bản nộp đã đủ, không cần lặp lại).** Lặp lại công thức nộp 4-1 (`configs/group-4-1-fast.yaml`: 819k, trần 6e-4) với seed 2–7, luật chốt trước. Không thay bản nộp: `submission/4-1.pt` đã chấm đủ (10 seed chấm × 20: 197/200) | 6 × 819k, khoảng 3 giờ kể cả chấm | Bản nộp đến từ một lượt học duy nhất (seed 1). Ở 614k, 6 seed cùng cấu hình cho Y 135–194. Lượt này cho biết công thức nộp có cho mạng tốt với seed khác không. Nó cũng kiểm giả thuyết "đuôi hỏng của 4-1 do ngân sách" (cuối 08), nhưng không tách được ngân sách khỏi trần 6e-4 |
+| 11 | Tùy chọn, chỉ cho báo cáo (mạng IMPALA không phải mạng nộp). Phép thử cú sụp 1-4: rẽ nhánh từ checkpoint 5.001.216: giữ nguyên, bỏ 5-2 (hoặc chặn phần bước của 5-2), và nếu cần thì khóa tốc độ học ở 3,3e-5; 2 seed mỗi nhánh; nếu cả hai seed giữ nguyên đều không sụp thì phép thử không cho thông tin | 4 × 1M bước, khoảng 3 giờ (2 nhánh) hoặc 6 × 1M, khoảng 4,5 giờ (3 nhánh); chấm 1-4 ở 5.001.216 trước, vài phút | Kiểm hai giải thích của cú sụp (08, mục 9–10): xung đột với 5-2 (khớp thời gian, nhưng 5-2 không lên trước) và tốc độ học tăng ×1,5 khoảng 60k bước trước cú sụp |
 
 ## Phụ lục: tôi đã tự kiểm những gì
 

@@ -408,3 +408,121 @@ Luật dừng ở 4-1, theo tập lượt:
 | Xếp 4 khung có cần không? | Ở 4-1: +1, không phân biệt được (dải ±25). Ở 1-1: +10, dấu hiệu (dải ±11,5). Chưa thấy 1 khung thua ở màn nào | Không phân biệt được |
 | Luật dừng ở 2/3 ngân sách có dùng được không? | Ở 4-1 dừng 1/3 số lượt. Trên 12 lượt mới, dừng nhầm 1 lượt tốt và không bắt được lượt hỏng nào | Yếu; phải chỉnh ngưỡng theo màn |
 | Nhiễu giữa các seed ở 4-1, 614k | σ 21,0 (19 bậc tự do), khoảng 2,2 lần ở 1-1 và 2-3. So 3 với 3 cần hiệu khoảng ±36 mới thấy; 6 với 6 cần ±25 | Chắc |
+
+## Phân tích thêm không tốn máy (17/12, sau Thí nghiệm 5)
+
+Phần này phân tích sau khi đã thấy số, không có luật chốt trước, và chỉ dùng dữ liệu có sẵn trong `du-lieu/`: không học, không chấm thêm. Coi các điểm dưới đây là gợi ý; muốn đưa vào báo cáo như kết luận thì cần một đợt có luật chốt trước. Script: `experiments/research-2026-12/probes.py` và `probe2b.py`.
+
+1. **Đuôi hỏng của 4-1 chủ yếu là "cất cánh muộn".**
+   - Trên 24 lượt 4-1, thời điểm t0.5 tương quan mạnh với Y: Spearman −0,73, Pearson −0,79. Riêng t0.5 giải thích khoảng 60% phương sai của Y (độ lệch còn lại 13,1 so với 20,7).
+   - Hai lượt tệ nhất (kloff-s1 104, control-s3 135) có t0.5 muộn nhất (544k, 540k).
+   - Ba lượt dưới 150 vẫn đang lên dốc lúc hết ngân sách: ở 100k bước cuối, tỉ lệ chạm cờ lúc học tăng 0,15–0,29 mỗi 100k bước, so với trung vị 0,09 ở các lượt Y ≥ 180.
+   - Ở 1-1 thì không như vậy. Bỏ nhánh 4 epoch ra, Spearman chỉ còn −0,18, vì 1-1 đã sát trần.
+   - Hệ quả (giả thuyết):
+     - ở 4-1 với 614k bước, Y đo tốc độ học nhiều hơn chất lượng cuối, và σ 21 phần lớn do ngân sách (chưa kiểm: đợt lặp lại ở 819k đã bỏ ngày 17/12);
+     - luật dừng ở 410k thực chất là ngưỡng thời điểm cất cánh. Ví dụ stack1-s2: seed 7 ở 410k chỉ 37, t0.5 là 471k, nhưng Y cuối 188.
+   - Sau khi trừ phần do t0.5, phần dư trung bình của các nhánh chỉ từ −6 tới +5. Y thấp hơn của kloff đi cùng việc cất cánh muộn hơn (t0.5 trung bình 451k so với 418k). t0.5 cũng là kết quả của phép xử lý, nên đây không phải ước lượng nhân quả.
+2. **Nhiễu chấm chỉ chiếm khoảng 5% phương sai Y ở 4-1.**
+   - Phương sai nhị thức của 200 lượt chấm ứng với độ lệch 4,8. σ gộp là 21,0, vậy độ lệch do huấn luyện khoảng 20,4.
+   - Hiệu "seed 7 − seed 11" trong từng lượt có độ lệch 5,3, khớp dự đoán nhị thức 4,8.
+   - Ở 1-1, nhiễu chấm chiếm khoảng 25% (3,9 so với 7,9).
+   - Hệ quả: ở 4-1, chấm thêm lượt không giúp gì; chỉ thêm seed mới giúp.
+3. **Không thấy "may rủi chung" theo số seed giữa các nhánh.**
+   - Bố trí 3 nhánh × 6 seed ở 4-1 (control, kloff, stack1): hiệu ứng seed có F = 0,86 (p 0,54), tương quan nội lớp (ICC) ước khoảng 0. Ví dụ seed 1 cho control 192 nhưng kloff 104. Với 6 seed, phép thử này yếu.
+   - Mã chỉ đặt `torch.manual_seed` và `np.random.seed`, không bật chế độ tất định của cuDNN. Điều này khớp với việc hai lượt cùng seed tách nhau ngay từ lần cập nhật đầu.
+   - Hệ quả: coi mỗi lượt là một lần bốc độc lập. Thiết kế ghép cặp theo seed gần như không giảm nhiễu ở đây.
+4. **Chỗ chết ở 4-1** (x của lượt hỏng; cờ ở x 3593; gộp 24 lượt học × 200 lượt chấm).
+   - Khoảng nửa số lượt hỏng dừng ở x 2000–2700 (các cụm 2048–2175 và 2368), ở cả ba mốc 307k, 410k, 614k. Đây là chướng ngại khó nhất của màn với cấu hình này.
+   - Phần lượt hỏng ở x 1700–2000 giảm dần khi học: 21% ở 307k, 16% ở 410k. Ở 614k, các lượt dưới 150 vẫn chết ở đó 29% (63/217), so với 16% ở các lượt Y ≥ 180. Điều này khớp với điểm 1: lượt đuôi là lượt chậm tiến độ, còn chết ở chướng ngại mà các lượt khác đã qua. Con số này là phần trong số lượt hỏng, nên một vùng có thể nổi lên chỉ vì vùng khác đổi. Đo lại bằng tỉ lệ chết có điều kiện ở mục 7 bên dưới: lượt đuôi kém ở cả bốn vùng giữa màn, không riêng vùng này.
+   - 1 khung không đổi chỗ chết một cách rõ ràng.
+     - Gộp theo lượt chấm thì phân bố khác đối chứng (χ² p < 0,001), nhưng các lượt chấm trong cùng một lượt học không độc lập.
+     - Tính theo từng lượt học (Mann–Whitney trên số lượt hỏng ở mỗi cụm), p là 0,25, 0,42 và 0,74. Khác biệt khi gộp do vài lượt đối chứng gây ra (control-s3, control-s4).
+   - Chướng ngại ở các cụm x đã có trong `runs/level-maps/4-1.json` và báo cáo 4-1 (Mục 5); xem mục 7 bên dưới, không cần dựng ảnh.
+5. **Các mạng một màn 614k không hỏng khóa theo NOOP.**
+   - Kiểm hoán vị trên tỉ lệ hỏng theo giá trị NOOP (200 lượt chấm mỗi lượt học): 3/24 lượt 4-1 và 1/18 lượt 1-1 có p < 0,01. Do may thì kỳ vọng khoảng 0,4 lượt trên 42, nên có một chút phụ thuộc pha ở vài lượt.
+   - Nhưng thống kê chỉ gấp 1,6–2,2 lần mức nền, và chỉ đúng một giá trị NOOP hỏng mọi lần (kloff-s1, NOOP 7).
+   - Khác hẳn mạng 8 màn IMPALA ở 1-4, nơi lượt hỏng khóa 100% vào 7 giá trị NOOP. Ở các mạng một màn này, hỏng chủ yếu do lấy mẫu, không do pha xuất phát.
+6. **Một tín hiệu dừng miễn phí.**
+   - Tỉ lệ chạm cờ lúc học ở 410k (trung bình trượt 5 dòng, không cần chấm thêm) có Spearman với Y là +0,59 ở 4-1 và +0,69 ở 1-1. Seed 7 ở 410k cho +0,76 và +0,54.
+   - Ở 4-1, ngưỡng "< 0,3" dừng 3/24 lượt, bắt 2/3 lượt dưới 150 và không dừng nhầm lượt nào có Y ≥ 180. Ngưỡng này chọn trên chính dữ liệu đó, nên chưa có giá trị ngoài mẫu.
+
+## Phân tích mở rộng lần 2 (17/12): chướng ngại ở 4-1, cất cánh ở 2-3, cú sụp 1-4 của mạng IMPALA
+
+Như phần trên: phân tích sau khi đã thấy số, không có luật chốt trước, không học, không chấm thêm. Script: `experiments/research-2026-12/zones41.py`, `takeoff23.py`, `bowser14.py`.
+
+### 7. 4-1: chết ở chướng ngại nào (tỉ lệ chết có điều kiện)
+
+Vùng lấy từ `runs/level-maps/4-1.json`. Tên chướng ngại lấy từ báo cáo 4-1 (Mục 5) và `docs/optimize-1-1.md` (Lakitu ném gai suốt màn; ống có cây ăn thịt ở x ≈ 1840, 2050, 2640; hố ở x ≈ 2900). x cuối chỉ cho biết chỗ chết, không cho biết vì sao chết. Tỉ lệ = số lượt chết trong vùng / số lượt tới đầu vùng, gộp 24 lượt học 4-1 (seed 7 ở 307k và 410k; seed 7 + 11 ở 614k).
+
+| Vùng (x) | Chướng ngại | 307k | 410k | 614k |
+|---|---|---|---|---|
+| 384–576 | – | 2,4% | 1,0% | 0,3% |
+| 1248–1344 | – | 2,5% | 1,4% | 0,5% |
+| 1760–1984 | ống x ≈ 1840 | 17,1% | 7,3% | 2,3% |
+| 1984–2272 | ống x ≈ 2050 và gai Lakitu | 36,4% | 18,5% | 5,6% |
+| 2368–2496 | chưa rõ | 16,2% | 7,5% | 2,3% |
+| 2592–2720 | ống x ≈ 2640 | 17,7% | 5,7% | 1,5% |
+| 2784–2944 | hố x ≈ 2900 | 26,6% | 8,9% | 1,6% |
+| 3008–3136 | – | 8,3% | 2,4% | 0,7% |
+
+- Vùng ống x ≈ 2050 cộng gai Lakitu khó nhất ở cả ba mốc, khớp với báo cáo 4-1.
+- Chia phương sai giữa các lượt ở 614k theo vùng (dùng −log(1 − tỉ lệ), cộng được qua các vùng): vùng 1984–2272 chiếm 32%, 1760–1984 27%, 2368–2496 20%; mỗi vùng còn lại ≤ 7,3%.
+- **Sửa lại điểm 4:** ba lượt Y < 150 (control-s3, kloff-s1, kloff-s3) kém hơn 9 lượt Y ≥ 180 ở cả bốn vùng giữa màn, x 1760–2720 (Mann–Whitney theo lượt, p 0,016–0,026 mỗi vùng; chỉ để mô tả, vì hai nhóm chia theo Y mà Y do chính các tỉ lệ này tạo ra). Mỗi lượt đuôi tệ hơn lượt tốt tệ nhất ở ít nhất 3 trong 4 vùng đó. Nghĩa là lượt đuôi chậm ở mọi chỗ, không kẹt ở một chướng ngại, khớp với điểm 1 (cất cánh muộn).
+- Ở 410k, tỉ lệ chết ở vùng ống x ≈ 1840 có Spearman −0,80 với Y cuối, cao nhất trong 8 vùng. Con số này được chọn sau khi xem cả 8 vùng nên bị thổi lên, và nó vẫn cần lần chấm ở 410k.
+- Hệ quả: ở 4-1 không có một chướng ngại riêng nào để nhắm (thưởng riêng, bắt đầu lại ở một chỗ).
+
+### 8. 2-3: thời điểm cất cánh không dự đoán Y cuối
+
+- Dữ liệu: các lượt 2-3 có chấm seed 7 và 11 ở 2.457.600 bước trong `runs/2-3/tuning`. Mỗi lượt được lần ngược theo `resume` về lượt gốc học từ đầu; t0.5 tính trên lượt gốc.
+- Kiểm bằng dữ liệu rằng tỉ lệ chạm cờ lúc học chỉ tính lượt từ đầu màn, như lúc chấm: ở cả 22 lượt gốc, số cuối trong `progress.csv` bằng đúng tỉ lệ của 100 lượt `restart = 0` cuối trong `episodes.csv` (tính cả lượt bắt đầu lại thì thấp hơn 0,04–0,25). Kiểm này cần vì 6 lượt gốc không có `code-version.txt` và một lượt chạy trên 468dcc4 có sửa chưa commit.
+- 26 lượt từ 22 lượt gốc, cấu hình khác nhau (một hoặc hai chặng, Nature hoặc IMPALA, `simple` hoặc `right_only`).
+- Spearman(t0.5, Y) = −0,13 (p 0,53); mỗi lượt gốc một điểm (Y trung bình các nhánh): +0,01. Tỉ lệ chạm cờ lúc học ở 1,84M thì có +0,67.
+- t0.5 ở 2-3 nằm trong 0,38–0,96M, tức 15–39% ngân sách. Ở 4-1 614k, t0.5 trung bình 418k (đối chứng) đến 451k (kloff), tức khoảng 70% ngân sách.
+- Cách đọc (giả thuyết): thời điểm cất cánh chỉ quyết định Y khi nó sát cuối ngân sách. Ở 2-3, mọi lượt cất cánh sớm, nên Y đo chất lượng cuối. Độ lệch Y giữa các lượt 2-3 là 8,8 (gộp cả các cấu hình), so với 21 ở 4-1.
+- Hạn chế: gộp nhiều cấu hình, nên cấu hình và thời điểm cất cánh lẫn vào nhau.
+- Cặp cùng cấu hình, cùng seed: lượt gốc của nhóm (`batch2048-restart-1.84m-seed1` rồi `cont-gamma95sharp-2.46m-seed1`) và lượt chạy lại C1 (`rerun-…`) cho Y 183 và 162. Hai lượt khác máy và khác phiên bản mã, nên không tách được phần do không tất định.
+
+### 9. Mạng IMPALA 8 màn: 1-4 sụp đột ngột ở 5,4M, cùng lúc với kiểu chết "187 bước"
+
+Nguồn: `runs/8-levels/impala-opt-10m-seed1/` (`progress.csv`, `episodes.csv`, `allocation.csv`). Chỉ có một lượt.
+
+| Đoạn | Lượt từ đầu màn | Chạm cờ | Chết ở x 2224–2236 / mọi lượt chết | Số bước hay gặp nhất của các lượt chết đó | Lượt bắt đầu lại (chạm cờ) |
+|---|---|---|---|---|---|
+| 1–2M | 453 | 0,60 | 36/180 (20%) | 192 | 192 (0,45) |
+| 2–3M | 416 | 0,81 | 33/79 (42%) | 192 | 108 (0,54) |
+| 3–4M | 462 | 0,83 | 24/80 (30%) | 191–192 | 82 (0,59) |
+| 4–5M | 469 | 0,87 | 35/62 (56%) | 191 | 80 (0,64) |
+| 5–6M | 822 | 0,49 | 356/419 (85%) | 187 (337 lượt) | 296 (0,05) |
+| 6–7M | 1.065 | 0,42 | 556/620 (90%) | 187 (538 lượt) | 524 (0,02) |
+| 7–8M | 1.250 | 0,40 | 637/751 (85%) | 187 (612 lượt) | 657 (0,01) |
+| 8–9M | 817 | 0,72 | 146/229 (64%) | 187 (140 lượt) | 342 (0,13) |
+| 9–10M | 1.052 | 0,74 | 235/271 (87%) | 187 (223 lượt) | 380 (0,10) |
+
+- **Cú sụp rất nhanh.** Theo từng lượt từ đầu màn (`episodes.csv`, khối 20 lượt): 20/20 chạm cờ ở khối kết thúc tại bước 5.347.328, 16/20 tại 5.398.096, 8/20 tại 5.437.840, 4/20 tại 5.466.880. Tức là mất khoảng 50–70k bước tổng. (Cột `flag_rate` của `progress.csv` là trung bình 100 lượt gần nhất, trễ khoảng 200k bước ở 1-4, nên không dùng nó để định mốc.)
+- **Những gì xảy ra quanh cú sụp (chưa tách được):**
+  - `lr_control` nâng tốc độ học ×1,5 (3,3e-5 → 4,9e-5) ở bước 5.332.992, khoảng 60k bước trước cú sụp. Mức 4,9e-5 không mới: lượt đã giữ mức đó suốt 3,5–4,8M mà 1-4 không sụp.
+  - 5-2 tăng bền từ khoảng 5,45M (12/67 lượt từ đầu màn chạm cờ, rồi 16/67, 20/53 theo từng 50k bước), tức cùng lúc hoặc ngay sau cú sụp. Trước đó nó dao động 0–15% (5/50, 4/45, 0/57, 2/61, 9/59 từ 5,15M). Giả thuyết "xung đột với 5-2" của báo cáo 04 khớp về thời gian, nhưng 5-2 không lên trước.
+  - 3-1 không đổi trước cú sụp (47–65% theo từng 50k bước ở 5,15–5,45M).
+  - Một lượt không chứng minh được nhân quả.
+- **Không thấy 1-4 bị bỏ đói bất thường.** Phần bước của 1-4 trong 100k bước ngay trước cú sụp (5,30–5,40M) là 0,079, thấp hơn trung bình 3–5M (0,097) nhưng vẫn trong dải của các cửa sổ 100k trước đó (0,063–0,139). Sau cú sụp, phần bước tăng gấp đôi (0,19–0,22), mà 1-4 chỉ hồi lên 0,72–0,74 ở 8–10M.
+- **Kiểu chết "187 bước" hiện ra cùng cú sụp.** Lượt chết đúng 187 bước ở x 2224–2236 đầu tiên (trừ một lượt lẻ ở 5.203.504) rơi vào bước 5.388.784. Từ đó nó chiếm 85–90% số lượt chết (64% ở 8–9M). Đây đúng là kiểu hỏng khi chấm checkpoint cuối: cả 48 lượt chết ở x 2228–2232 sau đúng 187 bước (báo cáo 04).
+  - Trước 5M, các lượt chết ở chỗ này đã dồn vào một độ dài (28/35 lượt ở 4–5M đi 191 bước). Có thể lúc đó đã có một kiểu khóa khác.
+  - `episodes.csv` không ghi NOOP và không có lần chấm nào trước cú sụp, nên chưa biết các lượt 191 bước có khóa theo NOOP không.
+- **Lượt bắt đầu lại của 1-4 trong 5,0–8,0M:** 1.477 lượt (mọi lượt `restart = 1` của 1-4; báo cáo 04 đếm 1.393 với bộ lọc riêng). Chạm cờ 2,4%, trung bình 10 bước, tổng 14.739 bước, tức 0,5% số bước của đoạn đó. Chúng là hậu quả của cú sụp.
+- Checkpoint 5.001.216 (trước cú sụp) và 5.500.928 (giữa cú sụp) vẫn còn trong WSL (`~/PPO-Mario-wsl/runs/8-levels/impala-opt-10m-seed1/checkpoints/`).
+
+### 10. Hệ quả cho các việc mở rộng (00, Mục 12)
+
+- **Dòng 7, lấy mẫu NOOP theo tỉ lệ hỏng ở 1-4:**
+  - Làm như thiết kế (1-4 một màn, Nature) thì có lẽ không có gì để sửa. Các mạng một màn không khóa theo NOOP (điểm 5), và old4m ở 1-4 cũng không (p 0,73, báo cáo 04).
+  - Khóa pha ở mạng IMPALA hiện ra cùng cú sụp. Vì vậy nếu làm thì phải rẽ nhánh từ một checkpoint của mạng IMPALA.
+- **Việc mới, tùy chọn (00, Mục 12, dòng 11): tìm nguyên nhân cú sụp.** Mạng IMPALA không phải mạng nộp (mạng 8/8 nộp là `eight-from-old-4m`, Nature), nên việc này chỉ phục vụ báo cáo.
+  - Rẽ nhánh từ checkpoint 5.001.216: một nhánh giữ nguyên, một nhánh bỏ 5-2, và nếu muốn tách giải thích "tốc độ học" thì thêm một nhánh giữ 5-2 mà khóa tốc độ học ở 3,3e-5.
+  - Nối tiếp khôi phục mạng, bộ tối ưu (gồm tốc độ học) và số bước. Nó không khôi phục cửa sổ phân bổ, kho bắt đầu lại hay trạng thái ngẫu nhiên (`train_joint.py`, dòng 347–352). Hai nhánh cùng lệch khỏi lượt gốc như nhau.
+  - Bỏ một màn khi nối tiếp đã có tiền lệ (`configs/group-9-levels-drop-5-2.yaml`). Nhưng với 7 màn, 16 môi trường không chia đều, nên phải đổi số môi trường (đổi luôn cỡ lô), hoặc giữ 5-2 mà chặn phần bước của nó.
+  - Bỏ 5-2 cũng đổi đường KL, nên đổi cả tốc độ học; vì vậy nhánh bỏ 5-2 một mình không tách được hai giải thích.
+  - Cú sụp có thể không lặp lại chỉ do may rủi, nên cần ít nhất 2 seed mỗi nhánh: 2 nhánh là 4 × 1M bước, khoảng 3 giờ; 3 nhánh là 6 × 1M bước, khoảng 4,5 giờ (IMPALA khoảng 390 bước/giây). Luật đọc chốt trước: nếu cả hai seed của nhánh giữ nguyên đều không sụp, phép thử không cho thông tin.
+  - Có thể chấm 1-4 ở checkpoint 5.001.216 trước (200 lượt, vài phút) để chắc điểm rẽ nhánh còn tốt. Mọi việc ở đây đều cần bạn duyệt.
+- **Dòng 8, 8 màn `impala-opt` với Nature, 1 seed:** cú sụp cho thấy một lượt 8 màn có thể mất cả một màn đột ngột. Một seed mỗi kiến trúc không tách được kiến trúc khỏi may rủi. Giá trị thấp nếu chỉ chạy 1 seed.
+- **Dòng 9, bỏ điểm bắt đầu lại chắc chết:** chỉ thu hồi được khoảng 0,5% số bước, và các điểm đó là hậu quả của cú sụp. Hạ ưu tiên xuống thấp.
+- **4-1:** không có chướng ngại riêng để nhắm (mục 7). Không đề xuất chạy thêm.
