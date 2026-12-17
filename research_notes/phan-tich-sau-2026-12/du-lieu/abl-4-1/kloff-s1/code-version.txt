@@ -1,0 +1,54 @@
+eed04353e6875096285aefc181eaeeb76efd2225
+ M mario_ppo/model.py
+?? research/
+diff --git a/mario_ppo/model.py b/mario_ppo/model.py
+old mode 100755
+new mode 100644
+index 2b35269..8566864
+--- a/mario_ppo/model.py
++++ b/mario_ppo/model.py
+@@ -30,10 +30,10 @@ class _ResidualBlock(nn.Module):
+         return x + self.conv1(torch.relu(self.conv0(torch.relu(x))))
+ 
+ 
+-def _impala_body(in_channels, channels=(16, 32, 32), hidden=256):
++def _impala_body(in_channels, channels=(16, 32, 32), hidden=256, obs_size=84):
+     """Thân IMPALA-CNN (Espeholt và cộng sự 2018): mỗi tầng conv 3x3, max-pool 3x3 bước 2, hai khối dư.
+     84x84 -> 42 -> 21 -> 11, rồi một lớp ẩn `hidden` nút."""
+-    layers, c_in, size = [], in_channels, 84
++    layers, c_in, size = [], in_channels, obs_size
+     for c in channels:
+         layers += [_init(nn.Conv2d(c_in, c, kernel_size=3, padding=1)),
+                    nn.MaxPool2d(kernel_size=3, stride=2, padding=1), _ResidualBlock(c), _ResidualBlock(c)]
+@@ -52,22 +52,27 @@ class ActorCritic(nn.Module):
+       - forward: chuẩn hóa điểm ảnh uint8 về [0, 1], chạy thân, trả (logits, value) với value shape (B,).
+     """
+ 
+-    def __init__(self, n_actions, in_channels=4, arch="nature"):
++    def __init__(self, n_actions, in_channels=4, arch="nature", obs_size=84):
+         """`arch` (khóa tùy chọn `model.arch` của cấu hình): "nature" (mặc định, như mọi checkpoint đã nộp)
+-        hoặc "impala" (IMPALA-CNN 16-32-32, lớp ẩn 256)."""
++        hoặc "impala" (IMPALA-CNN 16-32-32, lớp ẩn 256).
++        `obs_size` (khóa `model.obs_size`, CHỈ dùng cho thí nghiệm so sánh của báo cáo): cạnh ảnh vào, phải bằng
++        `env.size`. Mặc định 84 cho đúng mọi checkpoint đã nộp (cùng tên và kích thước tham số)."""
+         super().__init__()
+         if arch == "impala":
+             hidden = 256
+-            self.body = _impala_body(in_channels, hidden=hidden)
++            self.body = _impala_body(in_channels, hidden=hidden, obs_size=obs_size)
+         elif arch == "nature":
+             hidden = 512
+             # Thân kiểu Nature-CNN: 84x84 -> 20x20 -> 9x9 -> 7x7, rồi một lớp ẩn `hidden` nút dùng chung.
++            s = (obs_size - 8) // 4 + 1
++            s = (s - 4) // 2 + 1
++            s = s - 2
+             self.body = nn.Sequential(
+                 _init(nn.Conv2d(in_channels, 32, kernel_size=8, stride=4)), nn.ReLU(),
+                 _init(nn.Conv2d(32, 64, kernel_size=4, stride=2)), nn.ReLU(),
+                 _init(nn.Conv2d(64, 64, kernel_size=3, stride=1)), nn.ReLU(),
+                 nn.Flatten(),
+-                _init(nn.Linear(64 * 7 * 7, hidden)), nn.ReLU(),
++                _init(nn.Linear(64 * s * s, hidden)), nn.ReLU(),
+             )
+         else:
+             raise ValueError(f"model.arch phải là 'nature' hoặc 'impala'; nhận {arch!r}")

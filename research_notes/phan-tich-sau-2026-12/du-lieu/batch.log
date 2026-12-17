@@ -1,0 +1,131 @@
+2026-12-16 22:25:24 [w1] bắt đầu 1-1/control-s1 seed=1 
+2026-12-16 22:25:44 [w2] bắt đầu 1-1/stack1-s1 seed=1 env.frame_stack=1
+2026-12-16 23:01:45 [w1] xong 1-1/control-s1
+2026-12-16 23:01:45 [w1] bắt đầu 1-1/stack2-s1 seed=1 env.frame_stack=2
+2026-12-16 23:01:51 [w2] xong 1-1/stack1-s1
+2026-12-16 23:01:52 [w2] bắt đầu 1-1/size64-s1 seed=1 env.size=64 model.obs_size=64
+2026-12-16 23:27:01 [eval] chấm xong runs/research/abl-1-1/control-s1
+2026-12-16 23:28:33 [w1] xong 1-1/stack2-s1
+2026-12-16 23:28:33 [w1] bắt đầu 1-1/size96-s1 seed=1 env.size=96 model.obs_size=96
+2026-12-16 23:28:48 [w2] xong 1-1/size64-s1
+2026-12-16 23:28:48 [w2] bắt đầu 1-1/ep4-s1 seed=1 algo.update_epochs=4
+2026-12-16 23:53:02 [eval] chấm xong runs/research/abl-1-1/stack1-s1
+2026-12-16 23:54:34 [w2] xong 1-1/ep4-s1
+2026-12-16 23:54:35 [w2] bắt đầu 4-1/control-s1 seed=1 
+2026-12-16 23:56:09 [w1] xong 1-1/size96-s1
+2026-12-16 23:56:09 [w1] bắt đầu 4-1/kl02-s1 seed=1 algo.target_kl=0.02
+2026-12-17 00:07:39 [eval] chấm xong runs/research/abl-1-1/stack2-s1
+2026-12-17 00:27:17 [w2] xong 4-1/control-s1
+2026-12-17 00:27:17 [w2] bắt đầu 4-1/kl045-s1 seed=1 algo.target_kl=0.045
+2026-12-17 00:28:49 [w1] xong 4-1/kl02-s1
+2026-12-17 00:28:49 [w1] bắt đầu 4-1/kloff-s1 seed=1 algo.target_kl=null
+2026-12-17 00:31:40 [eval] chấm xong runs/research/abl-1-1/ep4-s1
+2026-12-17 00:31:40 [eval] chấm xong runs/research/abl-1-1/size64-s1
+2026-12-17 00:38:18 [eval] chấm xong runs/research/abl-1-1/size96-s1
+2026-12-17 00:59:23 [w2] xong 4-1/kl045-s1
+2026-12-17 00:59:23 [w2] bắt đầu 1-1/control-s2 seed=2 
+2026-12-17 01:01:21 [w1] xong 4-1/kloff-s1
+2026-12-17 01:01:21 [w1] bắt đầu 1-1/stack1-s2 seed=2 env.frame_stack=1
+2026-12-17 01:03:43 [eval] chấm xong runs/research/abl-4-1/control-s1
+2026-12-17 01:03:43 [eval] chấm xong runs/research/abl-4-1/kl02-s1
+2026-12-17 01:18:29 [eval] chấm xong runs/research/abl-4-1/kl045-s1
+2026-12-17 01:30:26 [w2] xong 1-1/control-s2
+2026-12-17 01:30:26 [w2] bắt đầu 1-1/stack2-s2 seed=2 env.frame_stack=2
+2026-12-17 01:32:37 [w1] xong 1-1/stack1-s2
+2026-12-17 01:32:37 [w1] bắt đầu 1-1/size64-s2 seed=2 env.size=64 model.obs_size=64
+2026-12-17 01:33:23 [eval] chấm xong runs/research/abl-4-1/kloff-s1
+2026-12-17 01:46:41 [eval] chấm xong runs/research/abl-1-1/control-s2
+2026-12-17 02:00:33 [eval] chấm xong runs/research/abl-1-1/stack1-s2
+2026-12-17 02:01:14 [w2] xong 1-1/stack2-s2
+2026-12-17 02:01:15 [w2] bắt đầu 1-1/size96-s2 seed=2 env.size=96 model.obs_size=96
+2026-12-17 02:03:39 [w1] xong 1-1/size64-s2
+2026-12-17 02:03:39 [w1] bắt đầu 1-1/ep4-s2 seed=2 algo.update_epochs=4
+2026-12-17 02:15:19 [eval] chấm xong runs/research/abl-1-1/stack2-s2
+2026-12-17 02:30:23 [eval] chấm xong runs/research/abl-1-1/size64-s2
+2026-12-17 02:31:56 [w2] xong 1-1/size96-s2
+2026-12-17 02:31:56 [w2] bắt đầu 4-1/control-s2 seed=2 
+2026-12-17 02:33:08 [w1] xong 1-1/ep4-s2
+2026-12-17 02:33:08 [w1] bắt đầu 4-1/kl02-s2 seed=2 algo.target_kl=0.02
+2026-12-17 02:55:15 [eval] chấm xong runs/research/abl-1-1/size96-s2
+2026-12-17 03:01:59 [eval] chấm xong runs/research/abl-1-1/ep4-s2
+2026-12-17 03:03:24 [w2] xong 4-1/control-s2
+2026-12-17 03:03:25 [w2] bắt đầu 4-1/kl045-s2 seed=2 algo.target_kl=0.045
+2026-12-17 03:04:38 [w1] xong 4-1/kl02-s2
+2026-12-17 03:04:39 [w1] bắt đầu 4-1/kloff-s2 seed=2 algo.target_kl=null
+2026-12-17 03:20:12 [eval] chấm xong runs/research/abl-4-1/control-s2
+2026-12-17 03:35:02 [w2] xong 4-1/kl045-s2
+2026-12-17 03:35:02 [w2] bắt đầu 1-1/control-s3 seed=3 
+2026-12-17 03:36:45 [w1] xong 4-1/kloff-s2
+2026-12-17 03:36:45 [w1] bắt đầu 1-1/stack1-s3 seed=3 env.frame_stack=1
+2026-12-17 03:37:17 [eval] chấm xong runs/research/abl-4-1/kl02-s2
+2026-12-17 03:53:26 [eval] chấm xong runs/research/abl-4-1/kl045-s2
+2026-12-17 04:06:23 [w2] xong 1-1/control-s3
+2026-12-17 04:06:23 [w2] bắt đầu 1-1/stack2-s3 seed=3 env.frame_stack=2
+2026-12-17 04:08:10 [w1] xong 1-1/stack1-s3
+2026-12-17 04:08:10 [w1] bắt đầu 1-1/size64-s3 seed=3 env.size=64 model.obs_size=64
+2026-12-17 04:08:58 [eval] chấm xong runs/research/abl-4-1/kloff-s2
+2026-12-17 04:23:40 [eval] chấm xong runs/research/abl-1-1/control-s3
+2026-12-17 04:37:14 [w2] xong 1-1/stack2-s3
+2026-12-17 04:37:15 [w2] bắt đầu 1-1/size96-s3 seed=3 env.size=96 model.obs_size=96
+2026-12-17 04:38:04 [eval] chấm xong runs/research/abl-1-1/stack1-s3
+2026-12-17 04:39:14 [w1] xong 1-1/size64-s3
+2026-12-17 04:39:15 [w1] bắt đầu 1-1/ep4-s3 seed=3 algo.update_epochs=4
+2026-12-17 04:53:04 [eval] chấm xong runs/research/abl-1-1/stack2-s3
+2026-12-17 05:06:31 [eval] chấm xong runs/research/abl-1-1/size64-s3
+2026-12-17 05:08:09 [w2] xong 1-1/size96-s3
+2026-12-17 05:08:10 [w2] bắt đầu 4-1/control-s3 seed=3 
+2026-12-17 05:08:48 [w1] xong 1-1/ep4-s3
+2026-12-17 05:08:48 [w1] bắt đầu 4-1/kl02-s3 seed=3 algo.target_kl=0.02
+2026-12-17 05:23:04 [eval] chấm xong runs/research/abl-1-1/size96-s3
+2026-12-17 05:37:55 [eval] chấm xong runs/research/abl-1-1/ep4-s3
+2026-12-17 05:39:17 [w1] xong 4-1/kl02-s3
+2026-12-17 05:39:17 [w1] bắt đầu 4-1/kl045-s3 seed=3 algo.target_kl=0.045
+2026-12-17 05:39:36 [w2] xong 4-1/control-s3
+2026-12-17 05:39:36 [w2] bắt đầu 4-1/kloff-s3 seed=3 algo.target_kl=null
+2026-12-17 06:02:29 [eval] chấm xong runs/research/abl-4-1/control-s3
+2026-12-17 06:02:29 [eval] chấm xong runs/research/abl-4-1/kl02-s3
+2026-12-17 06:10:05 [w1] xong 4-1/kl045-s3
+2026-12-17 06:10:19 [w2] xong 4-1/kloff-s3
+2026-12-17 06:10:19 huấn luyện xong mọi lượt; chờ vòng chấm
+2026-12-17 06:17:42 [eval] chấm xong runs/research/abl-4-1/kl045-s3
+2026-12-17 06:25:05 [eval] chấm xong runs/research/abl-4-1/kloff-s3
+2026-12-17 06:25:05 xong cả đợt
+=== Thí nghiệm 5 bắt đầu 2026-12-17 07:22:06
+2026-12-17 07:22:06 [w1] bắt đầu 4-1/stack1-s1 seed=1 env.frame_stack=1
+2026-12-17 07:22:26 [w2] bắt đầu 4-1/stack1-s2 seed=2 env.frame_stack=1
+2026-12-17 07:45:24 [w1] xong 4-1/stack1-s1
+2026-12-17 07:45:24 [w1] bắt đầu 4-1/stack1-s3 seed=3 env.frame_stack=1
+2026-12-17 07:45:35 [w2] xong 4-1/stack1-s2
+2026-12-17 07:45:36 [w2] bắt đầu 4-1/control-s4 seed=4 
+2026-12-17 08:00:03 [eval] chấm xong runs/research/abl-4-1/stack1-s1
+2026-12-17 08:15:35 [w1] xong 4-1/stack1-s3
+2026-12-17 08:15:36 [w1] bắt đầu 4-1/kloff-s4 seed=4 algo.target_kl=null
+2026-12-17 08:15:37 [w2] xong 4-1/control-s4
+2026-12-17 08:15:37 [w2] bắt đầu 4-1/stack1-s4 seed=4 env.frame_stack=1
+2026-12-17 08:15:55 [eval] chấm xong runs/research/abl-4-1/stack1-s2
+2026-12-17 08:36:15 [eval] chấm xong runs/research/abl-4-1/stack1-s3
+2026-12-17 08:46:10 [eval] chấm xong runs/research/abl-4-1/control-s4
+2026-12-17 08:51:16 [w2] xong 4-1/stack1-s4
+2026-12-17 08:51:17 [w2] bắt đầu 4-1/control-s5 seed=5 
+2026-12-17 08:51:17 [w1] xong 4-1/kloff-s4
+2026-12-17 08:51:17 [w1] bắt đầu 4-1/kloff-s5 seed=5 algo.target_kl=null
+2026-12-17 09:15:17 [eval] chấm xong runs/research/abl-4-1/kloff-s4
+2026-12-17 09:15:17 [eval] chấm xong runs/research/abl-4-1/stack1-s4
+2026-12-17 09:19:20 [w2] xong 4-1/control-s5
+2026-12-17 09:19:21 [w2] bắt đầu 4-1/stack1-s5 seed=5 env.frame_stack=1
+2026-12-17 09:19:22 [w1] xong 4-1/kloff-s5
+2026-12-17 09:19:22 [w1] bắt đầu 4-1/control-s6 seed=6 
+2026-12-17 09:41:22 [eval] chấm xong runs/research/abl-4-1/control-s5
+2026-12-17 09:41:22 [eval] chấm xong runs/research/abl-4-1/kloff-s5
+2026-12-17 09:45:39 [w1] xong 4-1/control-s6
+2026-12-17 09:45:39 [w1] bắt đầu 4-1/kloff-s6 seed=6 algo.target_kl=null
+2026-12-17 09:45:47 [w2] xong 4-1/stack1-s5
+2026-12-17 09:45:47 [w2] bắt đầu 4-1/stack1-s6 seed=6 env.frame_stack=1
+2026-12-17 10:00:28 [eval] chấm xong runs/research/abl-4-1/control-s6
+2026-12-17 10:12:40 [w2] xong 4-1/stack1-s6
+2026-12-17 10:13:08 [w1] xong 4-1/kloff-s6
+2026-12-17 10:13:09 huấn luyện xong mọi lượt; chờ vòng chấm
+2026-12-17 10:13:12 [eval] chấm xong runs/research/abl-4-1/stack1-s5
+2026-12-17 10:19:56 [eval] chấm xong runs/research/abl-4-1/stack1-s6
+2026-12-17 10:26:13 [eval] chấm xong runs/research/abl-4-1/kloff-s6
+2026-12-17 10:26:13 xong cả đợt

@@ -1,0 +1,67 @@
+== nhóm 4-1: từng lượt
+{"run": "control-s1", "arm": "control", "seed": 1, "Y": 192, "de": 19, "s7_307k": 58, "s7_410k": 81, "t05": 331776, "t08": 421888, "last_step": 614400, "train_flag_end": 0.948, "eff_epochs": 9.35, "early_stop_share": 0.33, "kl_mid": 0.0215, "sps": 314.3, "failed": false}
+{"run": "control-s2", "arm": "control", "seed": 2, "Y": 188, "de": 18, "s7_307k": 51, "s7_410k": 81, "t05": 327680, "t08": 438272, "last_step": 614400, "train_flag_end": 0.896, "eff_epochs": 9.24, "early_stop_share": 0.35, "kl_mid": 0.0216, "sps": 326.3, "failed": false}
+{"run": "control-s3", "arm": "control", "seed": 3, "Y": 135, "de": 16, "s7_307k": 2, "s7_410k": 25, "t05": 540672, "t08": null, "last_step": 614400, "train_flag_end": 0.722, "eff_epochs": 9.27, "early_stop_share": 0.37, "kl_mid": 0.0213, "sps": 326.8, "failed": false}
+{"run": "control-s4", "arm": "control", "seed": 4, "Y": 155, "de": 16, "s7_307k": 5, "s7_410k": 38, "t05": 454656, "t08": 557056, "last_step": 614400, "train_flag_end": 0.81, "eff_epochs": 9.09, "early_stop_share": 0.41, "kl_mid": 0.0217, "sps": 343.1, "failed": false}
+{"run": "control-s5", "arm": "control", "seed": 5, "Y": 172, "de": 18, "s7_307k": 23, "s7_410k": 62, "t05": 434176, "t08": null, "last_step": 614400, "train_flag_end": 0.72, "eff_epochs": 9.37, "early_stop_share": 0.31, "kl_mid": 0.0212, "sps": 367.0, "failed": false}
+{"run": "control-s6", "arm": "control", "seed": 6, "Y": 194, "de": 20, "s7_307k": 4, "s7_410k": 73, "t05": 417792, "t08": 503808, "last_step": 614400, "train_flag_end": 0.918, "eff_epochs": 9.16, "early_stop_share": 0.37, "kl_mid": 0.0214, "sps": 391.2, "failed": false}
+{"run": "kl02-s1", "arm": "kl02", "seed": 1, "Y": 183, "de": 17, "s7_307k": 30, "s7_410k": 72, "t05": 389120, "t08": 536576, "last_step": 614400, "train_flag_end": 0.856, "eff_epochs": 8.66, "early_stop_share": 0.45, "kl_mid": 0.0151, "sps": 314.6, "failed": false}
+{"run": "kl02-s2", "arm": "kl02", "seed": 2, "Y": 186, "de": 18, "s7_307k": 5, "s7_410k": 61, "t05": 430080, "t08": 536576, "last_step": 614400, "train_flag_end": 0.888, "eff_epochs": 8.08, "early_stop_share": 0.53, "kl_mid": 0.0153, "sps": 326.1, "failed": false}
+{"run": "kl02-s3", "arm": "kl02", "seed": 3, "Y": 170, "de": 16, "s7_307k": 23, "s7_410k": 66, "t05": 409600, "t08": 499712, "last_step": 614400, "train_flag_end": 0.806, "eff_epochs": 8.38, "early_stop_share": 0.46, "kl_mid": 0.0149, "sps": 337.0, "failed": false}
+{"run": "kl045-s1", "arm": "kl045", "seed": 1, "Y": 176, "de": 18, "s7_307k": 13, "s7_410k": 48, "t05": 446464, "t08": 581632, "last_step": 614400, "train_flag_end": 0.812, "eff_epochs": 9.99, "early_stop_share": 0.01, "kl_mid": 0.024, "sps": 319.9, "failed": false}
+{"run": "kl045-s2", "arm": "kl045", "seed": 2, "Y": 189, "de": 19, "s7_307k": 50, "s7_410k": 77, "t05": 335872, "t08": 462848, "last_step": 614400, "train_flag_end": 0.95, "eff_epochs": 9.97, "early_stop_share": 0.01, "kl_mid": 0.0233, "sps": 324.9, "failed": false}
+{"run": "kl045-s3", "arm": "kl045", "seed": 3, "Y": 174, "de": 18, "s7_307k": 23, "s7_410k": 56, "t05": 397312, "t08": 503808, "last_step": 614400, "train_flag_end": 0.884, "eff_epochs": 9.99, "early_stop_share": 0.01, "kl_mid": 0.0221, "sps": 333.6, "failed": false}
+{"run": "kloff-s1", "arm": "kloff", "seed": 1, "Y": 104, "de": 13, "s7_307k": 3, "s7_410k": 11, "t05": 544768, "t08": null, "last_step": 614400, "train_flag_end": 0.604, "eff_epochs": 10.0, "early_stop_share": 0.0, "kl_mid": 0.0233, "sps": 315.8, "failed": false}
+{"run": "kloff-s2", "arm": "kloff", "seed": 2, "Y": 179, "de": 17, "s7_307k": 4, "s7_410k": 54, "t05": 425984, "t08": 602112, "last_step": 614400, "train_flag_end": 0.878, "eff_epochs": 10.0, "early_stop_share": 0.0, "kl_mid": 0.0237, "sps": 320.1, "failed": false}
+{"run": "kloff-s3", "arm": "kloff", "seed": 3, "Y": 144, "de": 16, "s7_307k": 14, "s7_410k": 42, "t05": 479232, "t08": null, "last_step": 614400, "train_flag_end": 0.776, "eff_epochs": 10.0, "early_stop_share": 0.0, "kl_mid": 0.0245, "sps": 334.3, "failed": false}
+{"run": "kloff-s4", "arm": "kloff", "seed": 4, "Y": 187, "de": 20, "s7_307k": 59, "s7_410k": 83, "t05": 327680, "t08": 393216, "last_step": 614400, "train_flag_end": 0.954, "eff_epochs": 10.0, "early_stop_share": 0.0, "kl_mid": 0.0232, "sps": 288.8, "failed": false}
+{"run": "kloff-s5", "arm": "kloff", "seed": 5, "Y": 171, "de": 16, "s7_307k": 31, "s7_410k": 58, "t05": 442368, "t08": null, "last_step": 614400, "train_flag_end": 0.688, "eff_epochs": 10.0, "early_stop_share": 0.0, "kl_mid": 0.0236, "sps": 366.6, "failed": false}
+{"run": "kloff-s6", "arm": "kloff", "seed": 6, "Y": 163, "de": 17, "s7_307k": 12, "s7_410k": 39, "t05": 487424, "t08": 589824, "last_step": 614400, "train_flag_end": 0.812, "eff_epochs": 10.0, "early_stop_share": 0.0, "kl_mid": 0.0225, "sps": 373.5, "failed": false}
+{"run": "stack1-s1", "arm": "stack1", "seed": 1, "Y": 184, "de": 18, "s7_307k": 9, "s7_410k": 66, "t05": 409600, "t08": 483328, "last_step": 614400, "train_flag_end": 0.892, "eff_epochs": 9.95, "early_stop_share": 0.02, "kl_mid": 0.019, "sps": 443.4, "failed": false}
+{"run": "stack1-s2", "arm": "stack1", "seed": 2, "Y": 188, "de": 19, "s7_307k": 23, "s7_410k": 37, "t05": 471040, "t08": 557056, "last_step": 614400, "train_flag_end": 0.89, "eff_epochs": 9.95, "early_stop_share": 0.03, "kl_mid": 0.0194, "sps": 444.4, "failed": false}
+{"run": "stack1-s3", "arm": "stack1", "seed": 3, "Y": 169, "de": 15, "s7_307k": 22, "s7_410k": 52, "t05": 446464, "t08": 593920, "last_step": 614400, "train_flag_end": 0.834, "eff_epochs": 9.87, "early_stop_share": 0.08, "kl_mid": 0.0196, "sps": 341.4, "failed": false}
+{"run": "stack1-s4", "arm": "stack1", "seed": 4, "Y": 169, "de": 18, "s7_307k": 18, "s7_410k": 52, "t05": 421888, "t08": 557056, "last_step": 614400, "train_flag_end": 0.844, "eff_epochs": 9.98, "early_stop_share": 0.02, "kl_mid": 0.0185, "sps": 288.9, "failed": false}
+{"run": "stack1-s5", "arm": "stack1", "seed": 5, "Y": 155, "de": 19, "s7_307k": 25, "s7_410k": 49, "t05": 454656, "t08": 569344, "last_step": 614400, "train_flag_end": 0.822, "eff_epochs": 10.0, "early_stop_share": 0.0, "kl_mid": 0.0172, "sps": 388.9, "failed": false}
+{"run": "stack1-s6", "arm": "stack1", "seed": 6, "Y": 177, "de": 18, "s7_307k": 22, "s7_410k": 59, "t05": 389120, "t08": 520192, "last_step": 614400, "train_flag_end": 0.894, "eff_epochs": 9.99, "early_stop_share": 0.01, "kl_mid": 0.0184, "sps": 382.1, "failed": false}
+
+== từng nhánh (so với đối chứng mới chạy cùng đợt) | LUẬT ĐỢT 08: σ trước 9,6 + đối chứng, ngưỡng 1,96. Thí nghiệm 5 KHÔNG dùng khối này, xem khối Thí nghiệm 5 bên dưới
+σ gộp Y: 14.7 (bậc tự do 19)
+σ gộp t05: 80306.7 (bậc tự do 5)
+σ gộp t08: 62242.6 (bậc tự do 3)
+{"arm": "control", "n": 6, "Y": [192, 188, 135, 155, 172, 194], "de": [19, 18, 16, 16, 18, 20], "t05": [331776, 327680, 540672, 454656, 434176, 417792], "t08": [421888, 438272, null, 557056, null, 503808], "eff_epochs": [9.35, 9.24, 9.27, 9.09, 9.37, 9.16], "early_stop_share": [0.33, 0.35, 0.37, 0.41, 0.31, 0.37], "kl_mid": [0.0215, 0.0216, 0.0213, 0.0217, 0.0212, 0.0214], "Y_mean": 172.7}
+{"arm": "kl02", "n": 3, "Y": [183, 186, 170], "de": [17, 18, 16], "t05": [389120, 430080, 409600], "t08": [536576, 536576, 499712], "eff_epochs": [8.66, 8.08, 8.38], "early_stop_share": [0.45, 0.53, 0.46], "kl_mid": [0.0151, 0.0153, 0.0149], "Y_mean": 179.7, "dY": 7.0, "band95_Y": 20.3, "verdict_Y": "không phân biệt được", "dt05": -8192, "band95_t05": 111299.4, "verdict_t05": "không phân biệt được", "verdict_t08": "có lượt không đạt ngưỡng; xem từng lượt"}
+{"arm": "kl045", "n": 3, "Y": [176, 189, 174], "de": [18, 19, 18], "t05": [446464, 335872, 397312], "t08": [581632, 462848, 503808], "eff_epochs": [9.99, 9.97, 9.99], "early_stop_share": [0.01, 0.01, 0.01], "kl_mid": [0.024, 0.0233, 0.0221], "Y_mean": 179.7, "dY": 7.0, "band95_Y": 20.3, "verdict_Y": "không phân biệt được", "dt05": -24576, "band95_t05": 111299.4, "verdict_t05": "không phân biệt được", "verdict_t08": "có lượt không đạt ngưỡng; xem từng lượt"}
+{"arm": "kloff", "n": 6, "Y": [104, 179, 144, 187, 171, 163], "de": [13, 17, 16, 20, 16, 17], "t05": [544768, 425984, 479232, 327680, 442368, 487424], "t08": [null, 602112, null, 393216, null, 589824], "eff_epochs": [10.0, 10.0, 10.0, 10.0, 10.0, 10.0], "early_stop_share": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "kl_mid": [0.0233, 0.0237, 0.0245, 0.0232, 0.0236, 0.0225], "Y_mean": 158, "dY": -14.7, "band95_Y": 16.6, "verdict_Y": "dấu hiệu", "dt05": 33450.7, "band95_t05": 90875.6, "verdict_t05": "không phân biệt được", "verdict_t08": "có lượt không đạt ngưỡng; xem từng lượt"}
+{"arm": "stack1", "n": 6, "Y": [184, 188, 169, 169, 155, 177], "de": [18, 19, 15, 18, 19, 18], "t05": [409600, 471040, 446464, 421888, 454656, 389120], "t08": [483328, 557056, 593920, 557056, 569344, 520192], "eff_epochs": [9.95, 9.95, 9.87, 9.98, 10.0, 9.99], "early_stop_share": [0.02, 0.03, 0.08, 0.02, 0.0, 0.01], "kl_mid": [0.019, 0.0194, 0.0196, 0.0185, 0.0172, 0.0184], "Y_mean": 173.7, "dY": 1.0, "band95_Y": 16.6, "verdict_Y": "không phân biệt được", "dt05": 14336, "band95_t05": 90875.6, "verdict_t05": "không phân biệt được", "verdict_t08": "có lượt không đạt ngưỡng; xem từng lượt"}
+
+== Thí nghiệm 5 (đợt theo sau): σ gộp trong đợt 21.0 (bậc tự do 19), ngưỡng t 2.093
+{"arm": "stack1", "n": 6, "n_control": 6, "Y": [184, 188, 169, 169, 155, 177], "Y_mean": 173.7, "control_mean": 172.7, "dY": 1.0, "se": 12.1, "d_over_se": 0.08, "band95": 25.4, "verdict": "không phân biệt được", "median": 173.0, "control_median": 180.0, "mann_whitney_p": 0.662, "runs_below_150": 0, "control_runs_below_150": 1}
+{"arm": "kloff", "n": 6, "n_control": 6, "Y": [104, 179, 144, 187, 171, 163], "Y_mean": 158, "control_mean": 172.7, "dY": -14.7, "se": 12.1, "d_over_se": -1.21, "band95": 25.4, "verdict": "dấu hiệu", "median": 167.0, "control_median": 180.0, "mann_whitney_p": 0.31, "runs_below_150": 2, "control_runs_below_150": 1}
+{"arm": "kl02", "n": 3, "n_control": 6, "Y": [183, 186, 170], "Y_mean": 179.7, "control_mean": 172.7, "dY": 7.0, "se": 14.8, "d_over_se": 0.47, "band95": 31.1, "verdict": "không phân biệt được", "median": 183, "control_median": 180.0, "mann_whitney_p": 0.905, "runs_below_150": 0, "control_runs_below_150": 1}
+{"arm": "kl045", "n": 3, "n_control": 6, "Y": [176, 189, 174], "Y_mean": 179.7, "control_mean": 172.7, "dY": 7.0, "se": 14.8, "d_over_se": 0.47, "band95": 31.1, "verdict": "không phân biệt được", "median": 176, "control_median": 180.0, "mann_whitney_p": 0.905, "runs_below_150": 0, "control_runs_below_150": 1}
+
+== luật dừng sớm của agent G áp cho 4-1 (ngoài kế hoạch gốc): dừng nếu s7@410k < 50
+control-s1     Y 192  s7@410k 81  dừng -
+control-s2     Y 188  s7@410k 81  dừng -
+control-s3     Y 135  s7@410k 25  dừng CÓ
+control-s4     Y 155  s7@410k 38  dừng CÓ
+control-s5     Y 172  s7@410k 62  dừng -
+control-s6     Y 194  s7@410k 73  dừng -
+kl02-s1        Y 183  s7@410k 72  dừng -
+kl02-s2        Y 186  s7@410k 61  dừng -
+kl02-s3        Y 170  s7@410k 66  dừng -
+kl045-s1       Y 176  s7@410k 48  dừng CÓ
+kl045-s2       Y 189  s7@410k 77  dừng -
+kl045-s3       Y 174  s7@410k 56  dừng -
+kloff-s1       Y 104  s7@410k 11  dừng CÓ
+kloff-s2       Y 179  s7@410k 54  dừng -
+kloff-s3       Y 144  s7@410k 42  dừng CÓ
+kloff-s4       Y 187  s7@410k 83  dừng -
+kloff-s5       Y 171  s7@410k 58  dừng -
+kloff-s6       Y 163  s7@410k 39  dừng CÓ
+stack1-s1      Y 184  s7@410k 66  dừng -
+stack1-s2      Y 188  s7@410k 37  dừng CÓ
+stack1-s3      Y 169  s7@410k 52  dừng -
+stack1-s4      Y 169  s7@410k 52  dừng -
+stack1-s5      Y 155  s7@410k 49  dừng CÓ
+stack1-s6      Y 177  s7@410k 59  dừng -

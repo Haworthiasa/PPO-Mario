@@ -1,0 +1,37 @@
+{
+ "impala-16x256": {
+  "steady_sps": 320.9,
+  "overall_sps": 322.7,
+  "steps": 102400
+ },
+ "nature-16x256": {
+  "steady_sps": 528.7,
+  "overall_sps": 532.5,
+  "steps": 102400
+ },
+ "nature-32x128": {
+  "steady_sps": 600.7,
+  "overall_sps": 605.0,
+  "steps": 102400
+ },
+ "nature-8x512": {
+  "steady_sps": 424.9,
+  "overall_sps": 432.3,
+  "steps": 102400
+ },
+ "nature-epochs4": {
+  "steady_sps": 559.6,
+  "overall_sps": 569.1,
+  "steps": 102400
+ },
+ "nature-size64": {
+  "steady_sps": 536.2,
+  "overall_sps": 546.7,
+  "steps": 102400
+ },
+ "nature-size96": {
+  "steady_sps": 510.8,
+  "overall_sps": 513.3,
+  "steps": 102400
+ }
+}
